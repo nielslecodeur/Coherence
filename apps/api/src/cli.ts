@@ -8,7 +8,8 @@
 //   node apps/api/src/cli.ts payout <batch>        execute the withdrawals of a finalized batch on QoreChain
 //   node apps/api/src/cli.ts receipt <batch>       build and verify the settlement receipt
 //   node apps/api/src/cli.ts status                batches and balances
-import { openChain, seeds, MockChain } from "@coherence/chain";
+import { openChain, seeds, MockChain, loadState, saveState } from "@coherence/chain";
+import { txKey } from "./readmodel.ts";
 import { Coherence, loadActors } from "./coherence.ts";
 import type { ProviderId } from "./coherence.ts";
 import { pythonQuantum } from "./python.ts";
@@ -17,6 +18,13 @@ const [cmd, ...args] = process.argv.slice(2);
 const chain = openChain();
 const c = new Coherence(chain, await loadActors(chain, seeds), pythonQuantum);
 c.log = (l) => console.log(l);
+if (chain.mode === "diana") {
+  const index = loadState<Record<string, string>>(`txindex-${chain.rollupId}`, {});
+  c.onPost = (poster, payload, tx) => {
+    index[txKey(poster, payload)] = tx.hash;
+    saveState(`txindex-${chain.rollupId}`, index);
+  };
+}
 const qor = (u: bigint) => `${(Number(u) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 6 })} QOR`;
 
 async function status() {

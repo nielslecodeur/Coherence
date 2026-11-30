@@ -25,6 +25,8 @@ export interface TxRef {
 export interface InboxEntry extends QledgerEntry {
   /** 1-based inbox sequence. */
   sequence: bigint;
+  /** The transaction that posted it, when the backend knows it (mock always; diana through a local index). */
+  txHash?: string;
 }
 
 export interface BatchInfo {
@@ -166,7 +168,7 @@ export class MockChain implements Chain {
   private append(poster: string, payload: Uint8Array): TxRef {
     const t = this.tx(`post/${this.entries.length}`);
     const sequence = BigInt(this.entries.length + 1);
-    const e: InboxEntry = { sequence, height: t.height, poster, payload };
+    const e: InboxEntry = { sequence, height: t.height, poster, payload, txHash: t.hash };
     const acc = qledgerAccumulate({ chainId: this.chainId, rollupId: this.rollupId, from: sequence - 1n, accFrom: this.accs[this.accs.length - 1], entries: [e] });
     this.entries.push(e);
     this.accs.push(acc);

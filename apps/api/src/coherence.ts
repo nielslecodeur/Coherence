@@ -59,6 +59,8 @@ export interface JobRun {
 export class Coherence {
   readonly env: { chainId: string; rollupId: string };
   log: (line: string) => void = () => {};
+  /** Called after every post (diana: the CLI keeps a local index of tx hashes for the read model). */
+  onPost: (poster: string, payload: Uint8Array, tx: TxRef) => void = () => {};
 
   readonly chain: Chain;
   readonly actors: Actors;
@@ -75,7 +77,10 @@ export class Coherence {
   private async post(from: Actor, data: Uint8Array | CoherencePost, what: string): Promise<TxRef> {
     const parts = data instanceof Uint8Array ? [data] : await encodePost(data);
     let t: TxRef | undefined;
-    for (const part of parts) t = await this.chain.post(from.account, part);
+    for (const part of parts) {
+      t = await this.chain.post(from.account, part);
+      this.onPost(from.account.address, part, t);
+    }
     this.log(`  ok  ${what.padEnd(46)} block ${t!.height}${parts.length > 1 ? ` (${parts.length} posts)` : ""}  ${t!.explorerUrl}`);
     return t!;
   }
