@@ -304,7 +304,12 @@ export class DianaChain implements Chain {
   readonly rest: RestClient;
   private clients = new Map<string, DianaAccount>();
 
-  constructor(public rollupId: string, private loadAccount: (name: string) => AccountFile) {
+  rollupId: string;
+  private loadAccount: (name: string) => AccountFile;
+
+  constructor(rollupId: string, loadAccount: (name: string) => AccountFile) {
+    this.rollupId = rollupId;
+    this.loadAccount = loadAccount;
     this.rest = new RestClient(this.rdk.network.endpoints.rest);
   }
 

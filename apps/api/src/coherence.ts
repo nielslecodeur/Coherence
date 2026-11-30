@@ -60,7 +60,14 @@ export class Coherence {
   readonly env: { chainId: string; rollupId: string };
   log: (line: string) => void = () => {};
 
-  constructor(readonly chain: Chain, readonly actors: Actors, readonly quantum: Quantum) {
+  readonly chain: Chain;
+  readonly actors: Actors;
+  readonly quantum: Quantum;
+
+  constructor(chain: Chain, actors: Actors, quantum: Quantum) {
+    this.chain = chain;
+    this.actors = actors;
+    this.quantum = quantum;
     this.env = { chainId: chain.chainId, rollupId: chain.rollupId };
   }
 
@@ -259,7 +266,7 @@ export class Coherence {
       const accFrom = b.inboxStart === 0 ? EMPTY_INBOX_ACC : qledgerAccumulate({ ...this.env, from: 0n, accFrom: EMPTY_INBOX_ACC, entries: entries.slice(0, b.inboxStart) });
       const { proof, honest } = buildQledgerFraudProof(this.env, parent, accFrom, range);
       const same = bytesToHex(honest.stateRoot) === b.stateRoot.replace(/^0x/, "") && (b.withdrawalsRoot === "" || bytesToHex(honest.withdrawalsRoot) === b.withdrawalsRoot.replace(/^0x/, ""));
-      this.log(`  watchtower: batch ${b.batchIndex} re-executed (${range.length} entries): ${same ? "roots match" : `WRONG root ${b.stateRoot.slice(0, 10)}…, honest ${bytesToHex(honest.stateRoot).slice(0, 10)}…`}`);
+      this.log(`  watchtower: batch ${b.batchIndex} re-executed (${range.length} entries): ${same ? "roots match" : `WRONG root …${b.stateRoot.slice(-12)}, honest …${bytesToHex(honest.stateRoot).slice(-12)}`}`);
       if (same) continue;
       const tx = await this.chain.challenge(this.actors.watchtower.account, b.batchIndex, proof);
       this.log(`  ok  challengeBatch ${b.batchIndex}: the chain re-executes it and slashes the bond  ${tx.explorerUrl}`);
