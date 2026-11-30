@@ -2,6 +2,7 @@ export * from "./keys.ts";
 export * from "./escrow.ts";
 export * from "./seal.ts";
 export * from "./posts.ts";
+export * from "./protocol.ts";
 export * from "./client.ts";
 export * from "./accounts.ts";
 
