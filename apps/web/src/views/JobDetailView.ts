@@ -8,14 +8,16 @@ import { verdictPanel } from "../components/VerdictPanel";
 import { trapMeterList } from "../components/TrapMeterList";
 import { recheckPanel } from "../components/RecheckPanel";
 import { txTimeline } from "../components/TxTimeline";
+import { jobHeaderCopy } from "../lib/jobCopy";
 
 export async function JobDetailView(data: DataSource, jobId: string): Promise<HTMLElement> {
   const [job, providers] = await Promise.all([data.getJob(jobId), data.getProviders()]);
   const provider = providers.find((candidate) => candidate.providerId === job.providerId);
-  const title = job.verdict ? (job.verdict.pass ? `${provider?.name ?? job.providerId} passed the traps.` : `${provider?.name ?? job.providerId} missed the traps.`) : `${provider?.name ?? job.providerId} has answered.`;
+  const providerName = provider?.name ?? job.providerId;
+  const header = jobHeaderCopy(job, providerName);
   const receipt = job.settlementBatch ? link("Open settlement receipt", routeHref({ name: "receipt", batchIndex: job.settlementBatch.batchIndex }), "button button--secondary") : null;
 
-  return h("div", { className: `view job-detail-view ${job.verdict?.pass === false ? "job-detail-view--slash" : ""}` },
+  return h("div", { className: "view job-detail-view" },
     h("nav", { className: "breadcrumbs", attrs: { "aria-label": "Breadcrumb" } },
       link("Jobs", "#/jobs"),
       h("span", { text: "/", attrs: { "aria-hidden": "true" } }),
@@ -23,14 +25,14 @@ export async function JobDetailView(data: DataSource, jobId: string): Promise<HT
     ),
     pageHeader(
       `${job.providerId} · ${job.backend ? formatBackend(job.backend) : "Quantum job"}`,
-      title,
-      job.verdict ? (job.verdict.pass ? "Every hidden circuit cleared the threshold. The signed verdict releases the escrowed price and bond." : "The revealed evidence reproduces the failure. The job price is refused and the provider’s bond goes back to the lab.") : "The provider has committed to its results. The watchtower’s verdict and public reveal are still pending.",
+      header.title,
+      header.lede,
       statusBadge(job.status),
       receipt,
     ),
     h("div", { className: "job-detail-grid" },
       h("div", { className: "job-main-column" },
-        verdictPanel(job),
+        verdictPanel(job, providerName),
         !job.verdict ? h("section", { className: "panel pending-panel" },
           h("p", { className: "section-kicker", text: "Watchtower review" }),
           h("h2", { text: "Evidence is being checked" }),

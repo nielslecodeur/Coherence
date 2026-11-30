@@ -82,7 +82,14 @@ export async function JobsView(data: DataSource): Promise<HTMLElement> {
 
   render();
   return h("div", { className: "view jobs-view" },
-    pageHeader("Public job ledger", "Every job leaves a trail.", "Compare providers, inspect the hidden-test evidence and follow each settlement. The mock ledger derives its verdicts from real simulator outputs.", link("New demo job", "#/lab", "button button--primary")),
+    pageHeader(
+      "Public job ledger",
+      "Every job leaves a trail.",
+      data.mode === "mock"
+        ? "Compare providers, inspect the hidden-test evidence and follow each settlement. The mock ledger derives its verdicts from real simulator outputs."
+        : "Compare providers, inspect the hidden-test evidence and follow each settlement in the Diana testnet read model.",
+      link("New demo job", "#/lab", "button button--primary"),
+    ),
     h("section", { className: "jobs-ledger", attrs: { "aria-label": "Quantum compute jobs" } },
       h("div", { className: "ledger-toolbar" }, filterBar, count),
       list,

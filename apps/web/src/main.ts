@@ -16,6 +16,13 @@ if (!root) throw new Error("Missing #app root");
 const data = pickDataSource();
 const layout = mountLayout(root, data.mode);
 let renderSequence = 0;
+let hasMountedView = false;
+
+document.querySelector<HTMLAnchorElement>(".skip-link")?.addEventListener("click", (event) => {
+  event.preventDefault();
+  layout.main.focus();
+  layout.main.scrollIntoView({ block: "start" });
+});
 
 function titleFor(route: Route): string {
   switch (route.name) {
@@ -54,7 +61,8 @@ async function render(route: Route): Promise<void> {
     }
     if (sequence !== renderSequence) return;
     layout.main.replaceChildren(view);
-    view.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+    if (hasMountedView) view.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+    hasMountedView = true;
   } catch (error) {
     if (sequence !== renderSequence) return;
     const retry = h("button", { className: "button button--primary", text: "Try again", attrs: { type: "button" } });

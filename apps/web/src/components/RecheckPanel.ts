@@ -16,7 +16,7 @@ function inputFor(job: JobView): RecheckInput {
 
 function resultView(result: RecheckResult, tampered: boolean): HTMLElement {
   const evidenceLabel = result.ok ? "Evidence consistent" : "Mismatch detected";
-  return h("div", { className: `recheck-result ${result.ok ? "recheck-result--valid" : "recheck-result--invalid"}`, attrs: { "data-recheck-result": result.ok ? "valid" : "invalid" } },
+  return h("div", { className: `recheck-result${result.ok ? "" : " recheck-result--invalid"}`, attrs: { "data-recheck-result": result.ok ? "valid" : "invalid" } },
     h("div", { className: "recheck-result-heading" },
       h("div", {},
         h("p", { className: "section-kicker", text: tampered ? "Tamper test" : "Browser result" }),

@@ -48,7 +48,7 @@ export async function ReceiptView(data: DataSource, batchIndex: number): Promise
           h("strong", { text: "No false green check." }),
           h("p", { text: textField(receipt, "note") === "—" ? "Browser verification will use the RDK receipt verifier supplied by Dev A. Until then, this page makes no VALID / NOT VALID claim." : textField(receipt, "note") }),
         ),
-        jobId === "—" ? null : link("Back to the verified job evidence", `#/jobs/${encodeURIComponent(jobId)}`, "button button--primary"),
+        jobId === "—" ? null : link("Back to the job evidence", `#/jobs/${encodeURIComponent(jobId)}`, "button button--primary"),
       ),
       h("details", { className: "panel raw-receipt" },
         h("summary", { text: "Inspect raw receipt payload" }),
