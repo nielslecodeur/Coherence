@@ -21,7 +21,7 @@ describe("MockChain", () => {
     const k = l2KeyFromSeed(fixtureSeed("l2/a"));
     await chain.deposit(op, k.accountId, 3_000_000n);
     const post = { p: "coherence/v1", type: "job.traps", jobId: "ab".repeat(16), trapsEnvelope: "00" } as const;
-    await chain.post(op, encodePost(post));
+    await chain.post(op, (await encodePost(post))[0]);
     const env = { chainId: chain.chainId, rollupId: chain.rollupId };
     const recipient = op.address;
     await chain.post(op, encodeQledgerTx(withdrawTx({ ...env, key: k, nonce: 0, recipient, amount: 1_000_000n })));

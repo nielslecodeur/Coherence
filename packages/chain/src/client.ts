@@ -33,6 +33,8 @@ export interface BatchInfo {
   stateRoot: string;
   withdrawalsRoot: string;
   submittedAt: number;
+  /** Based rollups: the batch consumed inbox posts inboxStart+1 .. inboxEnd. */
+  inboxStart?: number;
   inboxEnd?: number;
 }
 
@@ -181,7 +183,7 @@ export class MockChain implements Chain {
 
   async post(from: Account, data: Uint8Array): Promise<TxRef> {
     this.need();
-    if (data.length > 128 * 1024) throw new Error(`post of ${data.length} bytes, max 131072`);
+    if (data.length > 6 * 1024) throw new Error(`post of ${data.length} bytes, a qledger-v1 inbox entry is at most 6144`);
     await this.client(from).postRollupData({ rollupId: this.rollupId, data });
     return this.append(from.address, data);
   }
@@ -210,7 +212,7 @@ export class MockChain implements Chain {
     const t = this.tx(`batch/${batchIndex}`);
     this.batchList.push({
       batchIndex, status: "submitted", stateRoot: bytesToHex(stateRoot), withdrawalsRoot: bytesToHex(result.withdrawalsRoot),
-      submittedAt: t.height, inboxEnd: Number(to), claim, withdrawals: result.withdrawals, submitter: op.address, submittedTime: this.now(),
+      submittedAt: t.height, inboxStart: Number(from), inboxEnd: Number(to), claim, withdrawals: result.withdrawals, submitter: op.address, submittedTime: this.now(),
     });
     this.consumed = to;
     return { tx: t, batchIndex, ledger, withdrawals: result.withdrawals, claim, accFrom, entries, tampered: !!opts.tamper };
@@ -382,7 +384,8 @@ export class DianaChain implements Chain {
     const list = await this.rest.listBatches(this.rollupId);
     return list.map((b) => ({
       batchIndex: b.batchIndex, status: sameBatchStatus(b.status), stateRoot: b.stateRoot, withdrawalsRoot: b.withdrawalsRoot,
-      submittedAt: b.submittedAt, inboxEnd: (b as { inboxEnd?: number }).inboxEnd,
+      submittedAt: b.submittedAt,
+      inboxStart: (b as { inboxStart?: number }).inboxStart, inboxEnd: (b as { inboxEnd?: number }).inboxEnd,
     }));
   }
 
