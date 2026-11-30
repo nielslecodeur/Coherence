@@ -2,7 +2,12 @@
 name = "coherence-q"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["qiskit>=2.6", "qiskit-aer>=0.18", "qiskit-ibm-runtime>=0.52"]
+dependencies = [
+    "qiskit>=2.6",
+    "qiskit-aer>=0.18",
+    "qiskit-ibm-runtime>=0.52",
+    "qiskit-qasm3-import>=0.6.0",
+]
 
 [tool.uv]
 package = false

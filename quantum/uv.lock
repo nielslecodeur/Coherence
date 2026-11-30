@@ -253,6 +253,7 @@ dependencies = [
     { name = "qiskit" },
     { name = "qiskit-aer" },
     { name = "qiskit-ibm-runtime" },
+    { name = "qiskit-qasm3-import" },
 ]
 
 [package.dev-dependencies]
@@ -265,6 +266,7 @@ requires-dist = [
     { name = "qiskit", specifier = ">=2.6" },
     { name = "qiskit-aer", specifier = ">=0.18" },
     { name = "qiskit-ibm-runtime", specifier = ">=0.52" },
+    { name = "qiskit-qasm3-import", specifier = ">=0.6.0" },
 ]
 
 [package.metadata.requires-dev]
