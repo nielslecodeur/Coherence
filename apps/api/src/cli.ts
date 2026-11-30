@@ -8,14 +8,27 @@
 //   node apps/api/src/cli.ts payout <batch>        execute the withdrawals of a finalized batch on QoreChain
 //   node apps/api/src/cli.ts receipt <batch>       build and verify the settlement receipt
 //   node apps/api/src/cli.ts status                batches and balances
-import { openChain, seeds, MockChain, loadState, saveState } from "@coherence/chain";
+import { openChain, seeds, MockChain, loadState, saveState, decodePost } from "@coherence/chain";
+import { decodeQledgerTx } from "@qorechain/rdk";
+import { recording } from "./proof.ts";
 import { txKey } from "./readmodel.ts";
 import { Coherence, loadActors } from "./coherence.ts";
 import type { ProviderId } from "./coherence.ts";
 import { pythonQuantum } from "./python.ts";
 
 const [cmd, ...args] = process.argv.slice(2);
-const chain = openChain();
+const base = openChain();
+const chain = base.mode === "diana" ? recording(base, proofLabel) : base;
+
+function proofLabel(method: string, args: unknown[]): string {
+  if (method !== "post") return method;
+  const payload = args[1] as Uint8Array;
+  const post = decodePost(payload);
+  if (post) return `post ${post.type}${"jobId" in post ? ` ${post.jobId.slice(0, 8)}` : ""}`;
+  if (payload[0] === 0x43 && payload[1] === 0x48) return `post chunk ${payload[12] + 1}/${payload[13]}`;
+  const tx = decodeQledgerTx(payload);
+  return tx ? `qledger ${tx.to ? "transfer" : `withdraw to ${tx.recipient?.slice(0, 12)}…`} ${Number(tx.amount) / 1e6} QOR` : "post";
+}
 const c = new Coherence(chain, await loadActors(chain, seeds), pythonQuantum);
 c.log = (l) => console.log(l);
 if (chain.mode === "diana") {
