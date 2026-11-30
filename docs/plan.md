@@ -4,7 +4,7 @@ Build Before Q-Day (QoreChain Developer Fest), track Protocol Builders. Deadline
 
 ## Avant de coder (team-rules §0)
 - [x] Idée choisie : **Coherence** (30/11)
-- [~] Pitch en une phrase + parcours de démo : brouillon dans `demo-flow.md`, à valider
+- [x] Pitch en une phrase + parcours de démo : validés par Noé et Niels (1er déc.)
 - [ ] Don de ~12 010 QOR de testnet reçu (stake 10 000 + slot 1 000 + bond 1 000)
 - [x] Contrats v1 (`interfaces.md`, `packages/types`) + verdict testé (`packages/verdict`, 17 tests) + circuits Qiskit (`quantum/`, 3 tests)
 - [ ] Faux client chaîne (mock) : première tâche de Dev A
