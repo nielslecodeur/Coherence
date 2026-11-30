@@ -10,9 +10,9 @@ parcours de démo avec le moment « wow », contrats (`docs/interfaces.md`) écr
 de démo sans écran. **Les spikes (dossier `spikes/`) sont autorisés avant** : ils servent à dérisquer, pas à construire.
 
 ## 1. Qui fait quoi
-**À remplir quand l'idée est choisie** (session de conception, consignée dans `docs/decisions.md`).
-- **Dev A, « <à nommer> »** : <périmètre>
-- **Dev B, « <à nommer> »** : <périmètre>
+Idée : **Coherence** (`docs/demo-flow.md`). Découpage décidé le 1er déc. (`docs/decisions.md`, D4).
+- **Dev A (Noé), « chaîne et règlement »** : rollup qledger-v1 (création, dépôts, séquestre, paiements, cautions, lots, retraits, reçus), clés ML-DSA / ML-KEM et enveloppes scellées, watchtower de règlement (preuve de fraude), scripts d'amorçage, `docs/PROOF.md`, `docs/threat-model.md`.
+- **Dev B (Niels), « quantique et interface »** : circuits et pièges (Qiskit), compilation aléatoire, fournisseurs Honest Q / Lazy Q (Aer + `FakeTorino`, IBM en bonus), calcul du verdict (paquet TS partagé), pages web (Lab, fournisseurs, page juge « Re-check »).
 - Pitch, vidéo, README : les deux, à partir du gel.
 
 ## 2. Propriété des fichiers
@@ -20,7 +20,10 @@ Un agent **ne modifie que les fichiers de son dev**. S'il a besoin d'un changeme
 
 | Dev A | Dev B | Partagés (commit dédié, annoncé dans la PR) |
 |---|---|---|
-| <dossiers, à remplir> | <dossiers, à remplir> | `docs/interfaces.md`, types et fixtures partagés |
+| `packages/chain/**` | `quantum/**` (Python) | `docs/interfaces.md`, `packages/types/**` (types + fixtures JSON) |
+| `apps/watchtower/**` | `packages/verdict/**` | |
+| `scripts/**` | `apps/web/**` | |
+| `docs/PROOF.md`, `docs/threat-model.md` | | |
 | | | `package.json` racine, `pnpm-lock.yaml` |
 | | | `README.md`, `AI_USAGE.md`, `docs/plan.md`, `docs/decisions.md`, `CLAUDE.md`, ce fichier |
 | `spikes/a-*` | `spikes/b-*` | |
@@ -43,18 +46,19 @@ Un agent **ne modifie que les fichiers de son dev**. S'il a besoin d'un changeme
 ## 5. Méthode (plugin mattpocock-skills, mode hackathon)
 - Question de conception ou d'interface → skill `prototype` (jetable, plusieurs variantes).
 - Bloqué plus de 20 min sur un bug → skill `diagnosing-bugs`.
-- **TDD (skill `tdd`) uniquement** sur le cœur vérifiable (à préciser avec l'idée : racines, preuves, règles qui décident d'un refus). Le reste se vérifie à la main ou avec un test de fumée.
+- **TDD (skill `tdd`) uniquement** sur : le calcul du verdict des pièges (`packages/verdict`), l'engagement et la révélation des pièges, la construction des transactions qledger du séquestre (paiement, caution, retrait). Le reste se vérifie à la main ou avec un test de fumée.
 - À ne pas utiliser : `/implement` en TDD partout, `/to-spec`, `/to-tickets`, `/triage`, `/wayfinder`, `/improve-codebase-architecture`, `/setup-matt-pocock-skills`.
 - Avant le gel : `/security-review` sur les clés, la signature et les transactions.
 - Chaque friction avec les outils QoreChain → une ligne dans `docs/dx-notes.md`.
 - Fin de session ou passage de relais : 3 lignes en bas de sa fiche dans `docs/plan.md` (ce qui marche, ce qui reste, comment lancer).
 
 ## 6. Périmètre de la démo
-**À remplir avec l'idée.** Les 6 exigences du track doivent apparaître avec de vraies transactions diana :
+Les 6 exigences du track apparaissent avec de vraies transactions diana :
 lots signés ML-DSA, retrait, reçu de règlement vérifié, watchtower, protection ML-KEM, modèle de menaces (`docs/threat-model.md`).
-Doit marcher : <scènes>. Options, dans l'ordre : <…>.
+Doit marcher (`docs/demo-flow.md`) : circuit scellé + engagement des pièges ; Honest Q payé ; **Lazy Q pris, caution au labo** ; Re-check dans le navigateur ; reçu vérifié ; lot frauduleux rejeté par la chaîne ; retrait sur QoreChain.
+Options, dans l'ordre : page juge soignée → re-simulation des petits circuits → vrai job IBM → contrat EVM `VerdictRegistry` (`pqcVerify`).
 
 ## 7. Ordre de coupe et gel
 - À 17:00 le 2 déc., plus de nouvelle fonctionnalité : correctifs, README, vidéo, `AI_USAGE.md`.
-- Ordre de coupe : **à remplir avec l'idée** (de la première chose à couper à la dernière ; les 6 exigences ne se coupent jamais).
+- Ordre de coupe (premier coupé en premier) : contrat EVM `VerdictRegistry` → vrai job IBM → re-simulation des petits circuits → finitions de la page juge → compilation aléatoire avancée (on garde la permutation de qubits). **Jamais coupés :** les 6 exigences, la scène Lazy Q, le retrait, le reçu, le lot frauduleux.
 - Vidéo de 3 min tournée scène par scène dès que le parcours marche, pas la nuit de la clôture.

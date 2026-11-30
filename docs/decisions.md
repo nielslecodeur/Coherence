@@ -9,3 +9,22 @@ Sessions de conception (questions-réponses avec Claude Code, voir `../AI_USAGE.
 | 1 | Où vit le code | `~/Developer/GitHub/hack_quant` (repo neuf, construit pendant l'événement) | |
 | 2 | Règles d'équipe | Reprises de VeriPress (propriété des fichiers, branches `dev-a/*` `dev-b/*`, PR, synchros, TDD ciblé) | `team-rules.md` |
 | 3 | Découpage du travail | Après le choix de l'idée | |
+
+## Session 1 : idée et pitch (lun. 30 nov., nuit)
+
+| # | Question | Décision | Résultat |
+|---|---|---|---|
+| 4 | Quelle idée | **Coherence** : marché de calcul quantique vérifié par circuits pièges, réglé sur un rollup qledger-v1 (choix de Noé, 30/11) | `demo-flow.md` |
+| 5 | Vrai matériel IBM | Bonus, pas une dépendance : simulateur bruité `FakeTorino` partout, un job `ibm_kingston` si la file le permet | spike S7 (Qiskit local prouvé) |
+| 6 | Affirmations corrigées avant le pitch | Le fournisseur voit les circuits (ML-KEM protège des autres) ; le verdict des pièges n'est pas imposé par la chaîne ; les pièges sont engagés dans l'inbox avant le job | `demo-flow.md`, « Ce qu'on ne prétend pas » |
+
+## Session 2 : architecture (mar. 1er déc., 00:15 Paris)
+Noé a délégué les choix : « le plus propre et faisable en autonomie, sans trop miser sur IBM réel ».
+
+| # | Question | Décision | Pourquoi |
+|---|---|---|---|
+| D1 | Qui fait respecter le verdict des pièges | Un compte séquestre qledger par job, dont la clé ML-DSA-44 est tenue par la watchtower. Le verdict est **signé ML-DSA-87 et publié dans l'inbox** ; après le job, les pièges sont révélés et **n'importe qui refait le comptage** (page « Re-check »). Contrat EVM `VerdictRegistry` (`pqcVerify`) en option, premier dans l'ordre de coupe | qledger-v1 n'impose que les soldes ; c'est la seule voie qui marche sans brique supplémentaire, et la confiance dans la watchtower devient vérifiable après coup. Dit tel quel dans le modèle de menaces |
+| D2 | Où vivent circuits et résultats | Dans l'inbox du rollup (`postRollupData`, ≤ 128 Ko par post) en enveloppes ML-KEM-1024 ; rien sur un serveur à nous | Tout est relisible par le jury depuis la chaîne. **À vérifier (spike S9)** : un post qui n'est pas une tx qledger est-il ignoré sans casser le lot ? Plan B : hash dans l'inbox, contenu en blob DA (`buildDaBlob`) |
+| D3 | Pièges | 8 circuits par job dont 3 pièges Bernstein-Vazirani de 12 qubits, 1 000 tirs ; tous les pièges ≥ 30 % de bonnes réponses ; déguisement par permutation aléatoire des qubits et portes ajoutées qui s'annulent ; engagement `SHA3(indices ‖ secrets ‖ sel)` posté avant l'envoi | Mesuré en S7 : honnête bruité 79 %, tricheur 0,1 % ; marge énorme |
+| D4 | Découpage | Dev A (Noé) : chaîne et règlement. Dev B (Niels) : quantique et interface. Détail dans `team-rules.md` §1-2 | Une frontière nette : B produit circuits, résultats et verdicts au format de `interfaces.md`, A les règle sur la chaîne |
+| D5 | Ordre de coupe et gel | Gel mer. 2 déc. 17:00 Paris. Ordre de coupe dans `team-rules.md` §7 | Vrai IBM = bonus seulement |
