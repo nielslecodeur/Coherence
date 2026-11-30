@@ -72,6 +72,10 @@ export interface Chain {
   challenge(from: Account, batchIndex: number, proof: Uint8Array): Promise<TxRef>;
   receipt(batchIndex: number): Promise<{ receipt: unknown; valid: boolean; checks: Record<string, boolean> }>;
   balance(address: string): Promise<bigint>;
+  /** Publish an ML-KEM-1024 encapsulation key in the chain's KEM registry (x/pqc). */
+  registerKem(from: Account, publicKey: Uint8Array): Promise<TxRef>;
+  /** The ML-KEM-1024 key an address published, hex, or undefined. */
+  kemKey(address: string): Promise<string | undefined>;
 }
 
 export function chainMode(env: Record<string, string | undefined> = process.env): "mock" | "diana" {
@@ -262,6 +266,19 @@ export class MockChain implements Chain {
     return this.l1.get(address) ?? 0n;
   }
 
+  private kems = new Map<string, string>();
+
+  async registerKem(from: Account, publicKey: Uint8Array): Promise<TxRef> {
+    if (publicKey.length !== 1568) throw new Error("an ML-KEM-1024 encapsulation key is 1568 bytes");
+    await this.client(from).registerKemKey({ publicKey });
+    this.kems.set(from.address, bytesToHex(publicKey));
+    return this.tx(`kem/${from.address}`);
+  }
+
+  async kemKey(address: string): Promise<string | undefined> {
+    return this.kems.get(address);
+  }
+
   async bondOf(address: string): Promise<bigint> {
     return this.bonds.get(address) ?? 0n;
   }
@@ -388,6 +405,14 @@ export class DianaChain implements Chain {
 
   async balance(address: string): Promise<bigint> {
     return BigInt(await this.rest.getBalance(address));
+  }
+
+  async registerKem(from: Account, publicKey: Uint8Array): Promise<TxRef> {
+    return this.ref(await (await this.as(from)).registerKemKey({ publicKey }, { fee: "auto" }), "registerKemKey");
+  }
+
+  async kemKey(address: string): Promise<string | undefined> {
+    return (await this.rest.getKemKey(address))?.publicKey;
   }
 }
 
