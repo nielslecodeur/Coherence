@@ -28,3 +28,5 @@ Noé a délégué les choix : « le plus propre et faisable en autonomie, sans t
 | D3 | Pièges | 8 circuits par job dont 3 pièges Bernstein-Vazirani de 12 qubits, 1 000 tirs ; tous les pièges ≥ 30 % de bonnes réponses ; déguisement par permutation aléatoire des qubits et portes ajoutées qui s'annulent ; engagement `SHA3(indices ‖ secrets ‖ sel)` posté avant l'envoi | Mesuré en S7 : honnête bruité 79 %, tricheur 0,1 % ; marge énorme |
 | D4 | Découpage | Dev A (Noé) : chaîne et règlement. Dev B (Niels) : quantique et interface. Détail dans `team-rules.md` §1-2 | Une frontière nette : B produit circuits, résultats et verdicts au format de `interfaces.md`, A les règle sur la chaîne |
 | D5 | Ordre de coupe et gel | Gel mer. 2 déc. 17:00 Paris. Ordre de coupe dans `team-rules.md` §7 | Vrai IBM = bonus seulement |
+
+| D4 bis | Découpage revu (Noé, 1er déc. 00:30) | **Dev A = Niels** : toute la partie technique (chaîne, rollup, quantique, verdict, watchtowers, API). **Dev B = Noé** : l'interface web (Lab, fournisseurs, suivi, page juge Re-check, reçu). Remplace D4 | Demande de Noé : la plus grosse partie technique à Niels |

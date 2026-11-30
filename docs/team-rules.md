@@ -11,8 +11,8 @@ de démo sans écran. **Les spikes (dossier `spikes/`) sont autorisés avant** :
 
 ## 1. Qui fait quoi
 Idée : **Coherence** (`docs/demo-flow.md`). Découpage décidé le 1er déc. (`docs/decisions.md`, D4).
-- **Dev A (Noé), « chaîne et règlement »** : rollup qledger-v1 (création, dépôts, séquestre, paiements, cautions, lots, retraits, reçus), clés ML-DSA / ML-KEM et enveloppes scellées, watchtower de règlement (preuve de fraude), scripts d'amorçage, `docs/PROOF.md`, `docs/threat-model.md`.
-- **Dev B (Niels), « quantique et interface »** : circuits et pièges (Qiskit), compilation aléatoire, fournisseurs Honest Q / Lazy Q (Aer + `FakeTorino`, IBM en bonus), calcul du verdict (paquet TS partagé), pages web (Lab, fournisseurs, page juge « Re-check »).
+- **Dev A (Niels), « technique : chaîne, quantique et règlement »** : rollup qledger-v1 (création, dépôts, séquestre, paiements, cautions, lots, retraits, reçus), clés ML-DSA / ML-KEM et enveloppes scellées, watchtowers (verdict des pièges + preuve de fraude), circuits et pièges (Qiskit), compilation aléatoire, fournisseurs Honest Q / Lazy Q (Aer + `FakeTorino`, IBM en bonus), calcul du verdict (paquet TS partagé), API lue par le web, scripts d'amorçage, `docs/PROOF.md`, `docs/threat-model.md`.
+- **Dev B (Noé), « interface web »** : pages Lab (envoi d'un job), fournisseurs, suivi des jobs et verdicts, page juge « Re-check » (refait le comptage dans le navigateur avec `packages/verdict`), reçu vérifié dans la page, liens explorateur, connexion QoreX si utile.
 - Pitch, vidéo, README : les deux, à partir du gel.
 
 ## 2. Propriété des fichiers
@@ -20,12 +20,10 @@ Un agent **ne modifie que les fichiers de son dev**. S'il a besoin d'un changeme
 
 | Dev A | Dev B | Partagés (commit dédié, annoncé dans la PR) |
 |---|---|---|
-| `packages/chain/**` | `quantum/**` (Python) | `docs/interfaces.md`, `packages/types/**` (types + fixtures JSON) |
-| `apps/watchtower/**` | `packages/verdict/**` | |
-| `scripts/**` | `apps/web/**` | |
-| `docs/PROOF.md`, `docs/threat-model.md` | | |
-| | | `package.json` racine, `pnpm-lock.yaml` |
-| | | `README.md`, `AI_USAGE.md`, `docs/plan.md`, `docs/decisions.md`, `CLAUDE.md`, ce fichier |
+| `packages/chain/**` | `apps/web/**` | `docs/interfaces.md`, `packages/types/**` (types + fixtures JSON) |
+| `apps/watchtower/**`, `apps/api/**` | | |
+| `quantum/**` (Python), `packages/verdict/**` | | |
+| `scripts/**`, `docs/PROOF.md`, `docs/threat-model.md` | | |
 | `spikes/a-*` | `spikes/b-*` | |
 
 ## 3. Git
@@ -40,7 +38,7 @@ Un agent **ne modifie que les fichiers de son dev**. S'il a besoin d'un changeme
 ## 4. Travailler sans attendre l'autre
 - Les contrats (`docs/interfaces.md`) et un **faux client chaîne** (`MockTxClient` du RDK ou un fake maison) sont écrits **avant** de se séparer.
 - Chacun développe et teste contre le faux ; variable `QORE_MODE=mock|diana` : on passe sur `diana` quand la brique réelle est prête.
-- L'interface se construit contre les JSON d'exemple de `docs/interfaces.md` tant que le back n'est pas prêt.
+- Le web (Dev B) se construit contre les JSON d'exemple et les fixtures de `docs/interfaces.md` tant que l'API de Dev A n'est pas prête ; bascule par `QORE_MODE`.
 - Toute transaction diana réelle : son hash va dans `docs/PROOF.md` (le jury vérifie on-chain, 25 % de la note).
 
 ## 5. Méthode (plugin mattpocock-skills, mode hackathon)
