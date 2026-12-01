@@ -65,16 +65,66 @@ describe("scoreTraps", () => {
     expect(s.traps.map((t) => t.pass)).toEqual([true, true, false]);
   });
   it("rates over the declared shots: missing shots count as misses", () => {
-    const s = scoreTraps({ ...traps, indices: [1], secrets: [secretA] }, [{ [secretA]: 400, x: 500 }], 1000, 3000);
+    const s = scoreTraps({ ...traps, indices: [1], secrets: [secretA] }, [{ [secretA]: 400, "000000000001": 500 }], 1000, 3000);
     expect(s.traps[0].rateBps).toBe(4000);
   });
   it("refuses counts whose total exceeds the declared shots", () => {
     expect(() => scoreTraps({ ...traps, indices: [1], secrets: [secretA] }, [{ [secretA]: 1001 }], 1000, 3000)).toThrow();
-    expect(() => scoreTraps({ ...traps, indices: [1], secrets: [secretA] }, [{ [secretA]: 400, x: 5000 }], 1000, 3000)).toThrow();
+    expect(() => scoreTraps({ ...traps, indices: [1], secrets: [secretA] }, [{ [secretA]: 400, "000000000001": 5000 }], 1000, 3000)).toThrow();
   });
   it("is exactly at the threshold: pass", () => {
-    const s = scoreTraps({ ...traps, indices: [1], secrets: [secretA] }, [{ [secretA]: 300, y: 700 }], 1000, 3000);
+    const s = scoreTraps({ ...traps, indices: [1], secrets: [secretA] }, [{ [secretA]: 300, "000000000010": 700 }], 1000, 3000);
     expect(s.pass).toBe(true);
+  });
+});
+
+describe("scoreTraps refuses malformed evidence (audit #7, finding 2)", () => {
+  const one = { ...traps, indices: [1], secrets: [secretA] };
+  const bad = (c: Counts, shots = 1000, bps = 3000) => () => scoreTraps(one, [c], shots, bps);
+  it("an inflated secret count offset by a negative outcome (the audit's attack)", () => {
+    expect(bad({ [secretA]: 1_000_000, "000000000000": -999_000 })).toThrow(/count/);
+  });
+  it("negative hit and negative non-hit counts", () => {
+    expect(bad({ [secretA]: -1 })).toThrow();
+    expect(bad({ [secretA]: 500, "000000000000": -1 })).toThrow();
+  });
+  it("fractional and non-finite counts", () => {
+    expect(bad({ [secretA]: 299.5 })).toThrow();
+    expect(bad({ [secretA]: Number.NaN })).toThrow();
+    expect(bad({ [secretA]: Number.POSITIVE_INFINITY })).toThrow();
+    expect(bad({ [secretA]: "500" as unknown as number })).toThrow();
+  });
+  it("invalid shots and thresholds", () => {
+    expect(bad({ [secretA]: 500 }, 1000.5)).toThrow(/shots/);
+    expect(bad({ [secretA]: 500 }, 0)).toThrow(/shots/);
+    expect(bad({ [secretA]: 500 }, -1000)).toThrow(/shots/);
+    expect(bad({ [secretA]: 500 }, Number.NaN)).toThrow(/shots/);
+    expect(bad({ [secretA]: 500 }, 1000, -1)).toThrow(/threshold/);
+    expect(bad({ [secretA]: 500 }, 1000, 10001)).toThrow(/threshold/);
+    expect(bad({ [secretA]: 500 }, 1000, 2999.5)).toThrow(/threshold/);
+  });
+  it("outcome keys that are not bitstrings of the trap's width", () => {
+    expect(bad({ [secretA]: 500, x: 1 })).toThrow(/outcome/);
+    expect(bad({ [secretA]: 500, "0101": 1 })).toThrow(/outcome/);
+    expect(bad({ [secretA + "0"]: 500 })).toThrow(/outcome/);
+  });
+  it("counts that are not an object", () => {
+    expect(bad(null as unknown as Counts)).toThrow();
+    expect(bad([500] as unknown as Counts)).toThrow();
+  });
+  it("missing outcomes are fine (Qiskit counts are sparse): an empty trap scores 0", () => {
+    expect(scoreTraps(one, [{}], 1000, 3000).traps[0]).toMatchObject({ hits: 0, rateBps: 0, pass: false });
+  });
+});
+
+describe("canonical counts refuse what scoring refuses", () => {
+  it("negative, fractional and non-finite values", () => {
+    expect(() => canonicalCounts({ a: -1 })).toThrow();
+    expect(() => canonicalCounts({ a: 1.5 })).toThrow();
+    expect(() => canonicalCounts({ a: Number.NaN })).toThrow();
+  });
+  it("1.9 and 1 no longer hash to the same leaf by truncation", () => {
+    expect(() => countsLeaf({ a: 1.9 })).toThrow();
   });
 });
 
@@ -108,6 +158,33 @@ describe("recheck (what the judge's browser runs)", () => {
     const r = recheck({ ...job, verdict: { ...job.verdict, pass: false } });
     expect(r.ok).toBe(false);
     expect(r.reasons).toContain("verdict");
+  });
+  it("rejects the negative-offset attack instead of throwing or confirming it", () => {
+    const forged: Counts[] = all.map((c) => ({ ...c }));
+    forged[traps.indices[0]] = { [traps.secrets[0]]: 1_000_000, "000000000000": -999_000 };
+    const r = () => recheck({
+      ...job,
+      resultRoot: "00".repeat(32),
+      reveal: { ...job.reveal, trapCounts: traps.indices.map((i) => forged[i]) },
+    });
+    expect(r).not.toThrow();
+    expect(r()).toMatchObject({ ok: false, pass: false });
+    expect(r().reasons).toContain("malformed");
+  });
+  it("rejects malformed reveals (missing counts, bad proofs, bad shots) without throwing", () => {
+    const cases = [
+      { ...job, reveal: { ...job.reveal, trapCounts: job.reveal.trapCounts.slice(0, 2) } },
+      { ...job, reveal: { ...job.reveal, proofs: [["zz"], [], []] } },
+      { ...job, shots: -1 },
+      { ...job, verdict: { ...job.verdict, thresholdBps: Number.NaN } },
+      { ...job, reveal: { ...job.reveal, traps: { ...traps, secrets: ["x", "y", "z"] } } },
+      { ...job, reveal: null as never },
+    ];
+    for (const c of cases) {
+      let r;
+      expect(() => { r = recheck(c); }).not.toThrow();
+      expect(r).toMatchObject({ ok: false, pass: false });
+    }
   });
 });
 

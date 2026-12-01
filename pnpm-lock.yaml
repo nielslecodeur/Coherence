@@ -194,6 +194,25 @@ importers:
         specifier: 0.9.0
         version: 0.9.0(viem@2.58.8(typescript@7.0.2))
 
+  apps/web:
+    dependencies:
+      '@coherence/types':
+        specifier: workspace:*
+        version: link:../../packages/types
+      '@coherence/verdict':
+        specifier: workspace:*
+        version: link:../../packages/verdict
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.4.0
+        version: 8.4.0(@types/node@24.19.4)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.4)(vite@8.4.0(@types/node@24.19.4))
+
   packages/chain:
     dependencies:
       '@coherence/types':
@@ -214,25 +233,6 @@ importers:
       '@qorechain/rdk':
         specifier: 0.9.0
         version: 0.9.0(viem@2.58.8(typescript@7.0.2))
-
-  apps/web:
-    dependencies:
-      '@coherence/types':
-        specifier: workspace:*
-        version: link:../../packages/types
-      '@coherence/verdict':
-        specifier: workspace:*
-        version: link:../../packages/verdict
-    devDependencies:
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-      vite:
-        specifier: ^8.4.0
-        version: 8.4.0
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(vite@8.4.0)
 
   packages/types: {}
 

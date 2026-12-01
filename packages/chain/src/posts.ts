@@ -7,12 +7,15 @@
 // job.reveal) is gzipped and split into chunks:
 //   "CHK1" | id[8] | index u8 | count u8 | data      (each chunk <= 6 KiB)
 // id = first 8 bytes of SHA3-256 of the gzipped post. Readers reassemble chunks
-// from the same poster and id, in any order, once all are there.
+// from the same poster and id, in any order, once all are there. A post is at most
+// MAX_JSON_BYTES (1 MiB) of JSON: writers refuse bigger ones, readers stop inflating
+// past it. Readers skip chunks over 6 KiB, with count 0 or index >= count, with a
+// count that disagrees with the group's, or repeating an index already received.
 import { PROTOCOL } from "@coherence/types";
 import type { CoherencePost } from "@coherence/types";
 import { sha3_256 } from "@noble/hashes/sha3.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { gzip, gunzip } from "./seal.ts";
+import { gzip, gunzip, MAX_JSON_BYTES } from "./seal.ts";
 
 const TYPES = new Set(["provider.register", "job.open", "job.traps", "job.result", "job.verdict", "job.reveal"]);
 /** Largest inbox entry a qledger-v1 rollup takes (QLEDGER_MAX_POST_BYTES in the RDK). */
@@ -24,6 +27,7 @@ const MAX_CHUNKS = 255;
 /** The payloads to post for one Coherence post, each at most 6 KiB. */
 export async function encodePost(post: CoherencePost): Promise<Uint8Array[]> {
   const json = new TextEncoder().encode(JSON.stringify(post));
+  if (json.length > MAX_JSON_BYTES) throw new Error(`${post.type} post is ${json.length} bytes, over the ${MAX_JSON_BYTES}-byte limit`);
   if (json.length <= MAX_POST_BYTES) return [json];
   const z = await gzip(json);
   const id = sha3_256(z).slice(0, 8);
@@ -58,7 +62,7 @@ export function decodePost(payload: Uint8Array): CoherencePost | undefined {
 }
 
 function chunkOf(payload: Uint8Array) {
-  if (payload.length <= HEADER || !MAGIC.every((b, i) => payload[i] === b)) return undefined;
+  if (payload.length <= HEADER || payload.length > MAX_POST_BYTES || !MAGIC.every((b, i) => payload[i] === b)) return undefined;
   const count = payload[13];
   const index = payload[12];
   if (count === 0 || index >= count) return undefined;
@@ -95,7 +99,7 @@ export async function readPosts<E extends PostedEntry>(entries: E[]): Promise<De
     if (!c) continue;
     const key = `${e.poster}/${c.id}`;
     const g = open.get(key) ?? { count: c.count, parts: new Map<number, E>() };
-    if (g.count !== c.count) continue;
+    if (g.count !== c.count || g.parts.has(c.index)) continue;
     g.parts.set(c.index, e);
     open.set(key, g);
     if (g.parts.size < g.count) continue;

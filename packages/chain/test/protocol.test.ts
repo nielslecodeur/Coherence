@@ -6,8 +6,8 @@ import { recheck, verdictMessage, resultMessage } from "@coherence/verdict";
 import { DEFAULT_PARAMS } from "@coherence/types";
 import type { Counts, TrapSecret } from "@coherence/types";
 import { openJobPosts, answerJob, judgeJob, verifyVerdict, newJobId, newSalt } from "../src/protocol.ts";
-import { dsaKeypairFromSeed, fixtureSeed, verifyDsa } from "../src/keys.ts";
-import { kemKeyFromSeed } from "../src/seal.ts";
+import { dsaKeypairFromSeed, fixtureSeed, signDsa, verifyDsa } from "../src/keys.ts";
+import { kemKeyFromSeed, sealJson } from "../src/seal.ts";
 
 const w = { chainId: "qorechain-diana", rollupId: "coherence-test" };
 const actor = (name: string, byte: string) => ({
@@ -126,5 +126,73 @@ describe("the watchtower's decision", () => {
     expect(verifyVerdict(judged.verdict, tower.dsa.publicKey)).toBe(true);
     expect(verifyVerdict({ ...judged.verdict, settlement: "pay" }, tower.dsa.publicKey)).toBe(false);
     expect(verifyDsa(judged.verdict.signature, verdictMessage(judged.verdict as unknown as Record<string, unknown>), tower.dsa.publicKey)).toBe(true);
+  });
+});
+
+describe("the watchtower and malformed evidence (audit #7, finding 2)", () => {
+  async function openJob(traps: TrapSecret, params = DEFAULT_PARAMS) {
+    const jobId = newJobId();
+    const posts = await openJobPosts({
+      ...w, jobId, labAddress: lab.address, providerId: "p", escrowAccount: "ee".repeat(32), priceUqor: "5000000", bondUqor: "3000000",
+      params: DEFAULT_PARAMS, circuits: honest.circuits, traps: honest.traps, provider: recip(provider), watchtower: recip(tower),
+    });
+    // A lab that bypasses openJobPosts' checks: commits to whatever it wants.
+    const { trapCommitment } = await import("@coherence/verdict");
+    const traps_ = { ...posts.traps, trapsEnvelope: await sealJson(traps, { ...w, recipients: [recip(tower)] }) };
+    return { jobId, open: { ...posts.open, params, trapCommitment: trapCommitment(traps) }, traps: traps_ };
+  }
+  async function forgedResult(jobId: string, counts: Counts[]) {
+    const root = "ab".repeat(32); // the provider can sign any root it likes
+    return {
+      p: "coherence/v1" as const, type: "job.result" as const, jobId, providerId: "p", resultRoot: root,
+      signature: signDsa(resultMessage(jobId, root), provider.dsa.secretKey),
+      resultsEnvelope: await sealJson({ jobId, counts, backend: "x" }, { ...w, recipients: [recip(lab), recip(tower)] }),
+    };
+  }
+  const judge = (j: Awaited<ReturnType<typeof openJob>>, result: Awaited<ReturnType<typeof forgedResult>>) =>
+    judgeJob({ ...w, open: j.open, traps: j.traps, result, towerAddress: tower.address, towerKem: tower.kemSeed, towerDsa: tower.dsa, providerDsaPublicKey: provider.dsa.publicKey });
+
+  it("signed counts with a negative offset: slash, no crash, no reveal", async () => {
+    const j = await openJob(honest.traps);
+    const counts = honest.counts.map((c) => ({ ...c }));
+    const [i0] = honest.traps.indices;
+    counts[i0] = { [honest.traps.secrets[0]]: 1_000_000, "000000000000": -999_000 };
+    const judged = await judge(j, await forgedResult(j.jobId, counts));
+    expect(judged.verdict.settlement).toBe("slash");
+    expect(judged.reason).toBe("counts");
+    expect(judged.reveal).toBeUndefined();
+  });
+  it("fractional counts, or outcomes that are not 12-bit strings, in any circuit: slash", async () => {
+    for (const bad of [{ "000000000000": 0.5 }, { "0101": 3 }, [7] as unknown as Counts]) {
+      const j = await openJob(honest.traps);
+      const counts = honest.counts.map((c) => ({ ...c }));
+      counts[0] = bad;
+      const judged = await judge(j, await forgedResult(j.jobId, counts));
+      expect(judged.verdict.settlement).toBe("slash");
+      expect(judged.reason).toBe("counts");
+    }
+  });
+  it("a lab committed to traps that cannot be scored cannot get the provider slashed: pay", async () => {
+    for (const bad of [
+      { ...honest.traps, secrets: ["x", "y", "z"] },
+      { ...honest.traps, secrets: honest.traps.secrets.map((s) => s + "0") },
+      { ...honest.traps, indices: [0, 0, 9] },
+      { ...honest.traps, indices: [0, 1] },
+    ]) {
+      const j = await openJob(bad);
+      const answer = await answerJob({ ...w, open: j.open, providerId: "p", providerAddress: provider.address, providerKem: provider.kemSeed, dsa: provider.dsa,
+        run: async () => ({ counts: lazy.counts, backend: "x" }), recipients: [recip(lab), recip(tower)] });
+      const judged = await judge(j, answer.post);
+      expect(judged.verdict.settlement).toBe("pay");
+      expect(judged.reason).toBe("lab-traps");
+    }
+  });
+  it("job parameters that cannot be scored (lab's fault): pay", async () => {
+    const j = await openJob(honest.traps, { ...DEFAULT_PARAMS, shots: -1 });
+    const answer = await answerJob({ ...w, open: j.open, providerId: "p", providerAddress: provider.address, providerKem: provider.kemSeed, dsa: provider.dsa,
+      run: async () => ({ counts: lazy.counts, backend: "x" }), recipients: [recip(lab), recip(tower)] });
+    const judged = await judge(j, answer.post);
+    expect(judged.verdict.settlement).toBe("pay");
+    expect(judged.reason).toBe("lab-traps");
   });
 });

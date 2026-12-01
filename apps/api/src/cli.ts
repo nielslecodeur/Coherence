@@ -1,5 +1,6 @@
 // Demo driver.  QORE_MODE=mock (default) | diana ; diana needs QORE_ROLLUP_ID and state/accounts/*.json.
 //   node apps/api/src/cli.ts demo                  mock only: the whole demo in one process, real Qiskit runs
+//   node apps/api/src/cli.ts keys                  register the actors' ML-KEM-1024 keys (no rollup needed)
 //   node apps/api/src/cli.ts setup [--existing]    create the rollup (unless --existing), bond, KEM keys, deposits, providers
 //   node apps/api/src/cli.ts job honest-q|lazy-q   one job, verdict and settlement transfer
 //   node apps/api/src/cli.ts batch [--tamper]      the operator submits the next batch (--tamper: wrong state root)
@@ -21,7 +22,9 @@ const base = openChain();
 const chain = base.mode === "diana" ? recording(base, proofLabel) : base;
 
 function proofLabel(method: string, args: unknown[]): string {
-  if (method !== "post") return method;
+  const who = (args[0] as { name?: string } | undefined)?.name;
+  if (method === "registerKem") return `registerKemKey (ML-KEM-1024) ${who}`;
+  if (method !== "post") return who ? `${method} by ${who}` : method;
   const payload = args[1] as Uint8Array;
   const post = decodePost(payload);
   if (post) return `post ${post.type}${"jobId" in post ? ` ${post.jobId.slice(0, 8)}` : ""}`;
@@ -63,6 +66,7 @@ const cmds: Record<string, () => Promise<void>> = {
     console.log("== watchtower"); await c.watchBatches();
     await status();
   },
+  async keys() { await c.registerKeys(); },
   async setup() { await c.setup({ createRollup: !args.includes("--existing") }); },
   async job() {
     const p = args[0] as ProviderId;
@@ -86,7 +90,7 @@ const cmds: Record<string, () => Promise<void>> = {
 };
 
 if (!cmd || !cmds[cmd]) {
-  console.log("usage: node apps/api/src/cli.ts demo|setup|job|batch|watch|withdraw|payout|receipt|status");
+  console.log("usage: node apps/api/src/cli.ts demo|keys|setup|job|batch|watch|withdraw|payout|receipt|status");
   process.exit(cmd ? 1 : 0);
 }
 try {

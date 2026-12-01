@@ -4,7 +4,7 @@
 import { QledgerLedger, EMPTY_INBOX_ACC, encodeQledgerTx, qledgerAccumulate, buildQledgerFraudProof, executeQledger, bytesToHex, hexToBytes } from "@qorechain/rdk";
 import type { QledgerWithdrawal } from "@qorechain/rdk";
 import { DEFAULT_PARAMS, PROTOCOL } from "@coherence/types";
-import type { Counts, CircuitBundle, CoherencePost, JobOpenPost, ProviderRegisterPost, TrapSecret } from "@coherence/types";
+import type { Counts, CircuitBundle, CoherencePost, JobOpenPost, JobResultPost, JobTrapsPost, ProviderRegisterPost, TrapSecret } from "@coherence/types";
 import {
   dsaKeypairFromSeed, kemKeyFromSeed, l2KeyFromSeed, escrowKey, fundEscrowTx, bondEscrowTx, settleEscrowTx, withdrawTx,
   settlementAmount, nextNonce, encodePost, readPosts, openJobPosts, answerJob, judgeJob, newJobId,
@@ -100,6 +100,18 @@ export class Coherence {
     return { member: a.account.address, encapsulationKey: kemKeyFromSeed(a.kemSeed).publicKey };
   }
 
+  /** Register each actor's ML-KEM-1024 key on QoreChain (skipped if already there). Needs no rollup. */
+  async registerKeys() {
+    const { watchtower, lab } = this.actors;
+    for (const a of [watchtower, lab, this.actors["honest-q"], this.actors["lazy-q"]]) {
+      const want = bytesToHex(kemKeyFromSeed(a.kemSeed).publicKey);
+      const have = await this.chain.kemKey(a.account.address);
+      if (have && have.toLowerCase() !== want) throw new Error(`${a.name}: another ML-KEM key is registered on chain`);
+      if (have) { this.log(`  ok  ML-KEM-1024 key of ${a.name} already registered`); continue; }
+      this.log(`  ok  ML-KEM-1024 key of ${a.name}  ${(await this.chain.registerKem(a.account, kemKeyFromSeed(a.kemSeed).publicKey)).explorerUrl}`);
+    }
+  }
+
   /** Rollup, bond, KEM keys, deposits and the two providers' registration. Idempotent enough to re-run on mock. */
   async setup(opts: { createRollup?: boolean; deposits?: boolean } = {}) {
     const { operator, watchtower, lab } = this.actors;
@@ -107,11 +119,7 @@ export class Coherence {
       this.log(`  ok  createRollup ${this.chain.rollupId}  ${(await this.chain.createRollup(operator.account)).explorerUrl}`);
       this.log(`  ok  bond the submitter  ${(await this.chain.bond(operator.account)).explorerUrl}`);
     }
-    for (const a of [watchtower, lab, this.actors["honest-q"], this.actors["lazy-q"]]) {
-      if (!(await this.chain.kemKey(a.account.address))) {
-        this.log(`  ok  ML-KEM-1024 key of ${a.name}  ${(await this.chain.registerKem(a.account, kemKeyFromSeed(a.kemSeed).publicKey)).explorerUrl}`);
-      }
-    }
+    await this.registerKeys();
     if (opts.deposits !== false) {
       const dep = async (a: Actor, qor: number) => this.log(`  ok  deposit ${qor} QOR for ${a.name}  ${(await this.chain.deposit(a.account, a.l2.accountId, BigInt(qor * 1_000_000))).explorerUrl}`);
       await dep(lab, 20);
@@ -133,8 +141,9 @@ export class Coherence {
 
   async providers(): Promise<Map<string, ProviderRegisterPost>> {
     const out = new Map<string, ProviderRegisterPost>();
-    for (const { post: p } of await this.posts()) {
-      if (p.type === "provider.register" && !out.has(p.providerId) && p.address === this.actors[p.providerId as ProviderId]?.account.address) out.set(p.providerId, p);
+    for (const { post: p, poster } of await this.posts()) {
+      // Bound to its poster: only the provider's own address can register (or re-key) it.
+      if (p.type === "provider.register" && !out.has(p.providerId) && poster === p.address && p.address === this.actors[p.providerId as ProviderId]?.account.address) out.set(p.providerId, p);
     }
     return out;
   }
@@ -197,15 +206,25 @@ export class Coherence {
     return { jobId, providerId, judgement, txs };
   }
 
-  /** The watchtower's view: everything it needs comes from the inbox, its own keys and the provider's registered key. */
+  /**
+   * The watchtower's view: everything it needs comes from the inbox, its own keys and the provider's
+   * registered key. Every post is bound to its role before it is used: job.open to its lab (poster =
+   * labAddress), job.traps to that lab, job.result to the registered provider's address. Inbox order
+   * picks nothing: conflicting posts from the same role are refused (exact duplicates are harmless).
+   */
   async judgeFromInbox(jobId: string): Promise<Judgement> {
-    const posts = (await this.posts()).map((x) => x.post).filter((p) => "jobId" in p && p.jobId === jobId);
-    const open = posts.find((p) => p.type === "job.open") as JobOpenPost | undefined;
-    const traps = posts.find((p) => p.type === "job.traps");
-    const result = posts.find((p) => p.type === "job.result");
-    if (!open || traps?.type !== "job.traps" || result?.type !== "job.result") throw new Error(`job ${jobId}: open, traps and result are not all posted`);
+    const mine = (await this.posts()).filter((x) => "jobId" in x.post && x.post.jobId === jobId);
+    const only = <T extends CoherencePost>(type: T["type"], ok: (x: { post: CoherencePost; poster: string }) => boolean): T => {
+      const xs = mine.filter((x) => x.post.type === type && ok(x));
+      if (!xs.length) throw new Error(`job ${jobId}: no authenticated ${type} posted yet`);
+      if (new Set(xs.map((x) => JSON.stringify(x.post))).size > 1) throw new Error(`job ${jobId}: conflicting ${type} posts from the same author, refusing to judge`);
+      return xs[0].post as T;
+    };
+    const open = only<JobOpenPost>("job.open", (x) => x.post.type === "job.open" && x.poster === x.post.labAddress);
     const reg = (await this.providers()).get(open.providerId);
     if (!reg) throw new Error(`unknown provider ${open.providerId}`);
+    const traps = only<JobTrapsPost>("job.traps", (x) => x.poster === open.labAddress);
+    const result = only<JobResultPost>("job.result", (x) => x.poster === reg.address && x.post.type === "job.result" && x.post.providerId === open.providerId);
     const { watchtower } = this.actors;
     return judgeJob({
       ...this.env, open, traps, result, towerAddress: watchtower.account.address, towerKem: watchtower.kemSeed, towerDsa: watchtower.dsa,
