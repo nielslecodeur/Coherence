@@ -33,7 +33,7 @@ Every transaction behind these pages is listed, with explorer links, in [`docs/P
 | Lab live: send a real job from the web | **Works** as a local demo (it signs with the team's keys). A real "try to cheat" job was caught on Diana: it missed trap 6, so it was slashed in 76 s. See [`docs/PROOF.md`](docs/PROOF.md) |
 | `VerdictRegistry` on the diana EVM | **Deployed** at `0x55a906e5721a3efaf3d215b842b6b94a7523b725`. Both verdicts are recorded and forged ones are refused |
 | Full flow on the mock chain (same qledger-v1 engine, real Qiskit runs) | **Works**: `node apps/api/src/cli.ts demo` |
-| **Real IBM quantum hardware** | **Done.** A job ran on `ibm_kingston` (IBM Heron, 156 qubits): the hidden traps got 769, 893 and 824 right out of 1,000. Its answers were judged on diana (pay) and recorded on the EVM. `node scripts/ibm-proof.ts` ties the published run to the signed job on chain. See [`docs/PROOF.md`](docs/PROOF.md) |
+| **Real IBM quantum hardware** | **Done.** A job ran on `ibm_kingston` (IBM Heron, 156 qubits): the hidden traps got 769, 893 and 824 right out of 1,000. Its answers were judged on diana (pay) and recorded on the EVM. `node scripts/ibm-proof.ts` ties the published run to the signed job on chain; screenshots of IBM's job page are in [`docs/ibm/`](docs/ibm/README.md) |
 
 What the Diana run shows:
 - Honest Q was paid (traps 682/844/784 of 1,000) and Lazy Q was slashed (0/0/1).
