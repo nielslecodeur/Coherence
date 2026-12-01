@@ -52,7 +52,7 @@ Built for QoreChain *Build Before Q-Day*, track **Protocol Builders**. Testnet `
 |---|---|
 | Full flow on the mock chain (same qledger-v1 engine as QoreChain, real Qiskit runs) | **Works**: `node apps/api/src/cli.ts demo` |
 | Web app: Lab, providers, jobs, judge Re-check, receipts | **Works** on mock data |
-| On `qorechain-diana` | Accounts funded, ML-KEM-1024 keys registered: see [`docs/PROOF.md`](docs/PROOF.md). The rollup run waits for the operator's testnet stake (~12,010 QOR) |
+| On `qorechain-diana` | **Done**, rollup `coherence-diana`: Honest Q paid (traps 682/844/784), Lazy Q slashed (0/0/1), batches finalized, withdrawal paid once (the second attempt refused by the chain), settlement receipt VALID (altered: NOT VALID), a batch with a wrong root challenged and rejected. Hashes in [`docs/PROOF.md`](docs/PROOF.md) |
 | Real IBM hardware | Optional (`quantum/coherence_q/ibm.py`), not part of the claims |
 
 Every claim backed by a testnet transaction is listed in [`docs/PROOF.md`](docs/PROOF.md). Nothing in this repository presents mock data as on-chain.

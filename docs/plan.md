@@ -29,6 +29,9 @@ Build Before Q-Day (QoreChain Developer Fest), track Protocol Builders. Deadline
 - **1er déc. ~12:00 (Claude pour Niels) :** audit #7, points 1 à 6 corrigés dans la PR #9 (lockfile + CI, counts validés, watchtower obligatoire / 503, séquestre rejoué dans le moteur qledger, posts liés à leur auteur, gunzip plafonné à 1 Mio), chaque correctif avec ses tests hostiles. Tests : verdict 28, chain 43, api 31, web 47, quantum 5.
 - **Diana :** lab financé au faucet (100 QOR) puis réparti avec `scripts/fund.mjs` (PR #8) : honest-q 15, lazy-q 15, watchtower 10 ; opérateur toujours à 0 (dotation demandée sur Discord).
 - **Pour Noé :** `recheck()` peut renvoyer `reasons: ["malformed"]` (le panneau affiche bien « Mismatch », mais ses 3 lignes de contrôle restent cochées) ; les points 7 à 11 de l'audit sont côté web.
+- **1er déc. 12:40 (Claude pour Niels) — diana FAIT :** rollup `coherence-diana`, les 6 exigences prouvées dans `PROOF.md` (lots signés et finalisés, retrait payé une fois, reçu VALID / modifié NOT VALID, verdicts + lot faux rejeté, ML-KEM). `/security-review` : rien de HIGH/MEDIUM.
+- **Reste :** caution de l'opérateur saisie (1 000 → 0) ; tout nouveau lot demande d'abord `bond` (il reste ~3 000 QOR). API diana : `QORE_MODE=diana QORE_ROLLUP_ID=coherence-diana node apps/api/src/server.ts`.
+- **Pour Noé :** points 7 à 11 de l'audit (web), le proxy Vite (9) d'abord pour afficher les vrais jobs ; vidéo + couverture.
 
 ## Passage de relais — 1er déc., ~01:00 (Claude, pour Noé et Niels)
 
