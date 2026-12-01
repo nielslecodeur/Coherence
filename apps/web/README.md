@@ -106,3 +106,14 @@ Receipt verification, the EVM badge and the Re-check still run live in the visit
 The Lab live (sending a real job) is **not** on the public site: it signs with the team's keys and stays a local demo.
 
 One-time setting: Settings > Pages > Source: **GitHub Actions**.
+
+## Lab live (local demo, real testnet jobs)
+
+When the API runs with the live lab on, the Lab shows a panel: **Play the lab. Send a real job.** It sends Honest Q, Lazy Q, or **Try to cheat**, where you pick the 3 circuits Lazy Q really runs and it is paid only if they are exactly the hidden traps (1 in 56). The panel follows each step with its transaction, then reveals the traps.
+
+```sh
+COHERENCE_LAB_LIVE=1 COHERENCE_LAB_TOKEN=<16+ chars> QORE_MODE=diana QORE_ROLLUP_ID=coherence-diana node apps/api/src/server.ts
+VITE_QORE_MODE=diana VITE_LAB_TOKEN=<same token> pnpm --filter @coherence/web dev   # or type the token in the panel
+```
+
+The panel is hidden when the live lab is off, and never shown on the public snapshot site. The token belongs in a local `.env` only. The API also requires the request to come from its own machine.
