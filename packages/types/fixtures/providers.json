@@ -1,0 +1,20 @@
+[
+  {
+    "providerId": "honest-q",
+    "name": "Honest Q",
+    "address": "qor1tyqj76kk3lpmhyc426rc5k8g4y6999j4f0f4e3",
+    "priceUqor": "5000000",
+    "bondUqor": "5000000",
+    "jobsPassed": 1,
+    "jobsSlashed": 0
+  },
+  {
+    "providerId": "lazy-q",
+    "name": "Lazy Q",
+    "address": "qor1y5xs54vknygj74q3ua7umvjefsrvcf93eysv29",
+    "priceUqor": "5000000",
+    "bondUqor": "5000000",
+    "jobsPassed": 0,
+    "jobsSlashed": 1
+  }
+]
