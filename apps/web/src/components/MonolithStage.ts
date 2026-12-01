@@ -5,7 +5,6 @@ import { h } from "../lib/dom";
 /**
  * The sealed machine, laid exactly over the site's backdrop (the same painting without it):
  * a quantum computer nobody can look inside. Scrolling dissolves it, leaving the empty landscape. Its screen shows what Coherence lets anyone do: re-count the hidden traps.
- * Art: Krzysztof Deptula (@deptulaaa), used with permission.
  */
 interface ScreenFrame {
   provider: string;

@@ -106,3 +106,21 @@
     background: linear-gradient(180deg, color-mix(in srgb, var(--sky-deep) 55%, var(--color-transparent)) 0%, var(--color-transparent) 60%);
   }
 }
+
+/*
+ * Lab headline: further left, and never over the machine. The machine's frame starts about 7.5 %
+ * of the painting's width left of the screen centre, so the headline column is bounded by that edge.
+ * Landscape screens only (portrait centres the headline above a lower machine).
+ */
+@media (min-aspect-ratio: 3 / 4) {
+  .lab-intro {
+    --art-w: max(100vw, calc(100vh * 2752 / 1536));
+    --monitor-left: calc(50vw - 0.075 * var(--art-w));
+    --intro-left: clamp(1.25rem, 3vw, 3rem);
+    margin-left: calc((100% - 100vw) / 2 + var(--intro-left));
+  }
+
+  .lab-intro > :not(.monolith-credit) {
+    max-width: min(34rem, calc(var(--monitor-left) - var(--intro-left) - 2.5rem));
+  }
+}

@@ -1,7 +1,7 @@
 :root {
   color-scheme: light;
 
-  /* Palette sampled from the monolith painting (Krzysztof Deptula, used with permission):
+  /* Palette sampled from the monolith painting :
      cobalt sky = structure and text, gold light = signal / verified, CRT teal = sealed and passing,
      stone = paper, brick (added) = slashed / rejected. */
   --color-page: #f2ead8;
