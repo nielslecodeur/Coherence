@@ -1,36 +1,91 @@
 /*
- * Sky theme. The page *is* the painting's sky (sampled at its top edge, #074476): the monolith
- * is inlaid into it on the Lab and fades away on scroll, leaving only the sky. Text on the sky is
- * cream; "paper" surfaces (cards, panels, the receipt) carry the original ink palette. Colour
- * tokens are re-scoped, so every component follows without being rewritten.
- * Art: Krzysztof Deptula (@deptulaaa), used with permission.
+ * Sky & Monolith theme.
+ * The page *is* the painting's world (Krzysztof Deptula, @deptulaaa, used with permission):
+ * - Deep cobalt sky (#074476 → #052f55)
+ * - Sunlit cloud gold (#f6d27c / #f0c35a) with smooth warm bevels
+ * - Warm limestone / travertine cards (#fffcf5 → #f4ead4) sculpted like the monolith's casing
+ * - CRT phosphor teal (#163f3a / #c9fbe8) for live terminals, badges, and verified signals
  */
 :root {
   --sky: #074476;
-  --sky-deep: #052f55;
-  --paper-ink: #0b2a45;
-  --paper-muted: #4a5a66;
-  --paper-subtle: #6d7a80;
-  --paper-border: #dccfb2;
-  --paper-border-strong: #b9a77f;
+  --sky-deep: #042a4b;
+  --sky-horizon: #185b8e;
+  --paper-ink: #0c2d46;
+  --paper-muted: #415564;
+  --paper-subtle: #63737e;
+  --paper-border: color-mix(in srgb, #c9b48a 65%, transparent);
+  --paper-border-strong: #b19b70;
   --paper-accent: #0f5c8c;
   --paper-brand-deep: #063f6c;
-  --sky-muted: #bdd2e4;
-  --sky-subtle: #8fb0cc;
-  --sky-border: #ffffff2e;
-  --sky-border-strong: #ffffff59;
-  --sky-accent: #ffe2a0;
-  /* Glass and light, from the painting: cream stone, sunlit gold, sky shadow. */
-  --glass-paper: color-mix(in srgb, #fffaf0 86%, transparent);
-  --glass-paper-strong: color-mix(in srgb, #fffaf0 93%, transparent);
-  --glass-sky: color-mix(in srgb, #052f55 42%, transparent);
-  --glass-sky-strong: color-mix(in srgb, #052f55 70%, transparent);
-  --glass-line: color-mix(in srgb, #fffaf0 34%, transparent);
-  --glass-highlight: inset 0 1px 0 color-mix(in srgb, #ffffff 75%, transparent);
-  --glass-shadow: 0 1.5rem 3rem -1.25rem color-mix(in srgb, #031f3a 70%, transparent), 0 0.25rem 0.75rem -0.25rem color-mix(in srgb, #031f3a 35%, transparent);
-  --glass-blur: blur(18px) saturate(1.2);
-  --sun-gold: #f3c968;
-  --sun-gold-deep: #e0a93f;
+  --sky-muted: #cbdeeb;
+  --sky-subtle: #9dbcd6;
+  --sky-border: color-mix(in srgb, #d4e9fc 22%, transparent);
+  --sky-border-strong: color-mix(in srgb, #fff1ce 40%, transparent);
+  --sky-accent: #ffe9b2;
+
+  /* Sunlit clouds, limestone, and CRT phosphor from the painting */
+  --sun-bright: #fff4d4;
+  --sun-gold: #f5d081;
+  --sun-gold-deep: #dea947;
+  --sun-amber: #b78027;
+  --crt-surface: #103a34;
+  --crt-deep: #0a221e;
+  --crt-glow: #adf7de;
+  --crt-line: color-mix(in srgb, #9ef7d8 24%, transparent);
+
+  /* Immersive limestone and sky materials: soft light bleed, translucent warm & cool gradients */
+  --glass-paper: linear-gradient(
+    160deg,
+    color-mix(in srgb, #fffaf0 82%, transparent) 0%,
+    color-mix(in srgb, #f5ecd7 76%, transparent) 100%
+  );
+  --glass-paper-strong: linear-gradient(
+    160deg,
+    color-mix(in srgb, #fffcf4 91%, transparent) 0%,
+    color-mix(in srgb, #f4e9d1 86%, transparent) 100%
+  );
+  --glass-sky: linear-gradient(
+    155deg,
+    color-mix(in srgb, #0e5185 42%, transparent) 0%,
+    color-mix(in srgb, #052d50 62%, transparent) 100%
+  );
+  --glass-sky-strong: linear-gradient(
+    155deg,
+    color-mix(in srgb, #073b67 62%, transparent) 0%,
+    color-mix(in srgb, #032542 78%, transparent) 100%
+  );
+  --glass-line: color-mix(in srgb, #fff6dd 26%, transparent);
+  --glass-line-gold: color-mix(in srgb, var(--sun-gold) 50%, #ffffff 15%);
+  --glass-highlight:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 65%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #fff4d2 18%, transparent);
+  --glass-sky-highlight:
+    inset 0 1px 0 color-mix(in srgb, #fff2c6 24%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #8cc8f8 10%, transparent);
+  --glass-shadow:
+    0 1.75rem 3.5rem -1.5rem color-mix(in srgb, #021a2d 65%, transparent),
+    0 0.5rem 1.25rem -0.5rem color-mix(in srgb, #021a2d 35%, transparent);
+  --glass-blur: blur(18px) saturate(1.18);
+  --radius-immersive: 1.5rem;
+}
+
+/* ---- Classical Serif typography (Sentient / Halant) echoing the temple & monolith -------- */
+h1,
+h2,
+.brand-name,
+.footer-statement,
+.verdict-figure strong,
+.proof-stat strong,
+.receipt-amount {
+  font-family: var(--font-serif);
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.02em;
+}
+
+.brand-name {
+  font-size: 1.22rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.015em;
 }
 
 body {
@@ -43,11 +98,13 @@ body {
   --color-brand-deep: var(--color-on-dark);
   --color-focus: var(--color-signal);
   --color-on-ink: var(--paper-ink);
-  background: linear-gradient(180deg, var(--sky) 0%, var(--sky) 55%, var(--sky-deep) 100%) fixed var(--sky);
+  background:
+    radial-gradient(120% 70% at 25% 12%, color-mix(in srgb, var(--sky-horizon) 45%, transparent) 0%, transparent 60%),
+    linear-gradient(180deg, var(--sky) 0%, var(--sky) 55%, var(--sky-deep) 100%) fixed var(--sky);
   color: var(--color-ink);
 }
 
-/* Paper: everything that has its own surface goes back to the ink palette. */
+/* Paper: everything that has its own limestone surface returns to the ink palette. */
 .panel,
 .verdict-card,
 .receipt-document,
@@ -81,40 +138,46 @@ body {
   color: var(--color-on-ink);
 }
 
-.button--primary:hover {
-  background: var(--color-signal);
-  color: var(--paper-ink);
-}
-
-/* The header floats on the sky, like the reference: no bar, no border. */
+/* The header floats in the open sky above the clouds and monolith. */
 .site-header {
-  position: relative;
-  z-index: 2;
+  position: sticky;
+  top: 0;
+  z-index: 10;
   border-bottom-color: var(--color-transparent);
-  background: var(--color-transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--sky-deep) 72%, transparent) 0%,
+    color-mix(in srgb, var(--sky-deep) 24%, transparent) 68%,
+    var(--color-transparent) 100%
+  );
 }
 
-.brand-mark {
-  background: var(--color-signal);
-  color: var(--paper-ink);
+.brand {
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border: var(--border-thin) solid var(--color-transparent);
+  border-radius: var(--radius-round);
+  background: var(--color-transparent);
+  text-shadow: 0 1px 0.6em var(--sky-deep);
+  transition: text-shadow 180ms ease, transform 180ms ease;
+}
+
+.brand:hover {
+  transform: translateY(-1px);
+  text-shadow: 0 0 1rem color-mix(in srgb, var(--sun-gold) 40%, var(--sky-deep));
 }
 
 .site-footer {
   position: relative;
   border-top: var(--border-thin) solid var(--glass-line);
-  background: var(--color-transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--sky-deep) 40%, transparent) 0%,
+    color-mix(in srgb, #031b33 82%, transparent) 100%
+  );
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  backdrop-filter: blur(12px) saturate(1.15);
   color: var(--color-on-dark);
-  text-shadow: 0 0 1em var(--sky-deep), 0 0 0.25em var(--sky-deep);
-}
-
-.footer-mark {
-  background: var(--color-signal);
-  color: var(--paper-ink);
-}
-
-.hero-lab {
-  border-color: var(--paper-ink);
-  background: var(--paper-ink);
+  text-shadow: 0 1px 0.75em var(--sky-deep);
 }
 
 .main-content {
@@ -123,7 +186,6 @@ body {
   text-shadow: 0 0 1.1em color-mix(in srgb, var(--sky-deep) 70%, var(--color-transparent));
 }
 
-.site-header,
 .site-footer {
   z-index: 2;
 }
@@ -146,13 +208,14 @@ body {
   z-index: 0;
 }
 
-/* A veil of the page's sky, deeper as the reader scrolls, keeps cream text legible over the land. */
+/* Warm atmospheric sunlight and sky veil keep text legible while letting the clouds glow through. */
 .scene::after {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--sky-deep) 55%, var(--color-transparent)) 0%, var(--color-transparent) 22%),
-    color-mix(in srgb, var(--sky-deep) calc(var(--stage-progress) * 16%), var(--color-transparent));
+    radial-gradient(55% 45% at 22% 38%, color-mix(in srgb, var(--sun-gold) 12%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--sky-deep) 52%, var(--color-transparent)) 0%, var(--color-transparent) 24%),
+    color-mix(in srgb, var(--sky-deep) calc(var(--stage-progress) * 18%), var(--color-transparent));
   content: "";
 }
 
@@ -165,8 +228,6 @@ body {
 .scene-art {
   --art-w: max(100vw, calc(100vh * 2752 / 1536));
   --art-h: calc(var(--art-w) * 1536 / 2752);
-  /* At the top of the Lab: low, leaving open sky for the headline. Once scrolled (and on every
-     other page): the whole landscape, island at the bottom of the screen. */
   --hero-top: 0px;
   --settled-top: calc(100vh - var(--art-h));
   position: absolute;
@@ -201,7 +262,9 @@ body {
   place-items: center;
   border-radius: 9% / 14%;
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--color-screen) 70%, var(--color-screen-glow)) 0%, var(--color-screen) 75%);
-  box-shadow: inset 0 0 1.6vw color-mix(in srgb, var(--paper-ink) 70%, var(--color-transparent));
+  box-shadow:
+    inset 0 0 1.6vw color-mix(in srgb, var(--paper-ink) 70%, var(--color-transparent)),
+    0 0 2.2vw color-mix(in srgb, var(--color-screen-glow) 18%, transparent);
   color: var(--color-screen-glow);
   font-family: var(--font-mono);
   container-type: inline-size;
@@ -259,7 +322,7 @@ body {
   to { opacity: 1; filter: none; }
 }
 
-/* ---- Lab intro: centred in the open sky, above the machine ------------------------------ */
+/* ---- Lab intro: centred in the open sky, left of the monolith ---------------------------- */
 .lab-view {
   padding-top: var(--space-0);
 }
@@ -275,23 +338,74 @@ body {
 
 /* The headline lives in the open sky left of the machine (which sits at 43-74% of the width). */
 .lab-intro > :not(.monolith-credit) {
-  max-width: min(32rem, 36vw);
+  max-width: min(34rem, 38vw);
+}
+
+.lab-intro .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-thin) solid color-mix(in srgb, var(--sun-gold) 78%, #ffffff 22%);
+  border-radius: var(--radius-round);
+  background: linear-gradient(180deg, #062542 0%, #03182c 100%);
+  color: var(--sun-bright);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.13em;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--sun-bright) 35%, transparent),
+    0 0.5rem 1.25rem -0.35rem color-mix(in srgb, #021120 85%, transparent);
+  text-shadow: none;
+}
+
+.lab-intro .eyebrow::before {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 1px;
+  background: var(--sun-gold);
+  box-shadow: 0 0 0.5rem var(--sun-gold);
+  content: "";
 }
 
 .lab-intro h1 {
   font-size: clamp(2.5rem, 4.6vw, 5rem);
-  line-height: var(--line-tight);
-  text-shadow: 0 0.1em 0.6em var(--sky-deep);
+  line-height: 1.08;
+  text-shadow:
+    0 0.08em 0.45em color-mix(in srgb, var(--sky-deep) 85%, transparent),
+    0 0 1.2em color-mix(in srgb, var(--sky-deep) 55%, transparent);
+}
+
+.lab-intro .hero-title-accent {
+  color: var(--sun-bright);
+  text-shadow:
+    0 0 0.7em color-mix(in srgb, var(--sun-gold) 45%, transparent),
+    0 0.08em 0.4em var(--sky-deep);
 }
 
 .lab-intro .hero-title-accent::after {
-  background: var(--color-signal);
+  height: 0.32rem;
+  background: linear-gradient(90deg, var(--sun-bright) 0%, var(--sun-gold) 75%, transparent 100%);
+  box-shadow: 0 0 1rem color-mix(in srgb, var(--sun-gold) 65%, transparent);
 }
 
+/* The hero lede is a soft veil of cool sky, with feathered edges and no rigid frame. */
 .lab-intro .hero-lede {
+  position: relative;
   margin-block: var(--space-5) var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border-left: var(--border-medium) solid color-mix(in srgb, var(--sun-gold) 85%, transparent);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, #032a4a 68%, transparent) 0%,
+    color-mix(in srgb, #032a4a 42%, transparent) 75%,
+    var(--color-transparent) 100%
+  );
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   color: var(--color-on-dark);
-  text-shadow: 0 0 1.2em var(--sky-deep), 0 0 0.3em var(--sky-deep);
+  text-shadow: 0 1px 0.5em var(--sky-deep);
 }
 
 /* A sky veil on the left of the machine, so the headline reads over the clouds; it leaves with the machine. */
@@ -299,7 +413,12 @@ body {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--sky-deep) 78%, var(--color-transparent)) 0%, color-mix(in srgb, var(--sky-deep) 45%, var(--color-transparent)) 30%, var(--color-transparent) 44%);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--sky-deep) 74%, var(--color-transparent)) 0%,
+    color-mix(in srgb, var(--sky-deep) 38%, var(--color-transparent)) 30%,
+    var(--color-transparent) 44%
+  );
   content: "";
 }
 
@@ -307,16 +426,21 @@ body {
   align-self: flex-start;
   max-width: 34rem;
   margin-top: auto;
-  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-thin) solid color-mix(in srgb, #fff4d2 20%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--sky-deep) 62%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   text-align: left;
-  color: var(--color-on-dark);
+  color: color-mix(in srgb, var(--color-on-dark) 92%, transparent);
   font-size: var(--font-xs);
-  opacity: 0.8;
-  text-shadow: 0 0 1em var(--paper-ink);
+  text-shadow: none;
 }
 
 .monolith-credit a {
-  color: inherit;
+  color: var(--sun-gold);
   text-decoration: underline;
 }
 
@@ -346,25 +470,41 @@ body {
   }
 }
 
-/* ---- Trap meters as shots: each dot is a slice of the 1,000 shots ----------------------- */
+/* ---- Trap meters: crisp solid bars for high legibility ----------------------------------- */
+.meter-track {
+  background: color-mix(in srgb, #dfd0b0 75%, transparent);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--paper-ink) 16%, transparent);
+}
+
 .meter-fill {
-  background: radial-gradient(circle, var(--color-accent) 42%, var(--color-transparent) 46%) 0 50% / var(--space-2) var(--space-2) repeat-x;
+  background: linear-gradient(90deg, var(--color-accent) 0%, color-mix(in srgb, var(--color-accent) 80%, #ffffff) 100%);
 }
 
 .trap-table tbody tr:has(.status-badge--pass) .meter-fill {
-  background: radial-gradient(circle, var(--color-good) 42%, var(--color-transparent) 46%) 0 50% / var(--space-2) var(--space-2) repeat-x;
+  background: linear-gradient(90deg, var(--color-good) 0%, #319e84 100%);
 }
 
 .trap-table tbody tr:has(.status-badge--slash) .meter-fill {
-  background: radial-gradient(circle, var(--color-bad) 42%, var(--color-transparent) 46%) 0 50% / var(--space-2) var(--space-2) repeat-x;
+  background: linear-gradient(90deg, var(--color-bad) 0%, #d4583c 100%);
+}
+
+.hero-assurances li {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-thin) solid color-mix(in srgb, var(--crt-glow) 36%, transparent);
+  border-radius: var(--radius-round);
+  background: color-mix(in srgb, var(--crt-surface) 75%, transparent);
+  color: var(--crt-glow);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--crt-glow) 22%, transparent);
 }
 
 .hero-assurances li::before {
-  color: var(--color-signal);
+  color: var(--sun-gold);
 }
 
 .footer-tech a {
-  color: inherit;
+  color: var(--sun-gold);
   text-decoration: underline;
 }
 
@@ -404,8 +544,7 @@ body {
   }
 }
 
-/* ---- Glass and light: surfaces made of the painting's materials ------------------------- */
-/* Paper cards: cream stone, translucent over the landscape, lit from above. */
+/* ---- Immersive Limestone & Water: surfaces that let the painting glow through ------------ */
 .panel,
 .verdict-card,
 .receipt-document,
@@ -413,94 +552,220 @@ body {
 .job-row-link,
 .providers-card,
 .providers-empty {
-  border-color: var(--glass-line);
-  background-color: var(--glass-paper);
+  border-color: color-mix(in srgb, #fff4d2 32%, transparent);
+  border-radius: var(--radius-immersive);
+  background: var(--glass-paper);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 70%, transparent),
+    var(--glass-shadow);
+}
+
+/* Proof strip: a sunlit limestone plinth merging with the path in the painting. */
+.proof-strip {
+  position: relative;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--sun-gold) 38%, transparent);
+  background: var(--glass-paper-strong);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--sun-gold) 75%, transparent),
+    inset 0 1px 0 #ffffff,
+    var(--glass-shadow);
+}
+
+.proof-stat strong {
+  color: var(--paper-ink);
+  text-shadow: 0 1px 0 color-mix(in srgb, #ffffff 80%, transparent);
 }
 
 .receipt-document {
-  background-color: var(--glass-paper-strong);
+  background: var(--glass-paper-strong);
 }
 
 .verdict-card--pass {
-  background-color: color-mix(in srgb, var(--color-good-soft) 86%, transparent);
+  border-left: var(--border-thick) solid var(--color-good);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-good-soft) 86%, transparent) 0%, color-mix(in srgb, #fffaf0 82%, transparent) 70%);
 }
 
 .verdict-card--slash {
-  background-color: color-mix(in srgb, var(--color-bad-soft) 88%, transparent);
+  border-left: var(--border-thick) solid var(--color-bad);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-bad-soft) 86%, transparent) 0%, color-mix(in srgb, #fffaf0 82%, transparent) 70%);
 }
 
 .recheck-panel {
-  border-color: var(--glass-line);
-  box-shadow: inset 0 var(--space-1) 0 var(--sun-gold), var(--glass-shadow);
+  border-color: color-mix(in srgb, var(--sun-gold) 42%, transparent);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--sun-gold) 85%, transparent),
+    inset 0 1px 0 #ffffff,
+    var(--glass-shadow);
+}
+
+.job-row-link {
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
 }
 
 .job-row-link:hover {
   border-color: var(--sun-gold);
-  box-shadow: var(--glass-highlight), 0 0 0 1px var(--sun-gold), var(--glass-shadow);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 1px color-mix(in srgb, var(--sun-gold) 65%, transparent),
+    0 1.25rem 2.5rem -1rem color-mix(in srgb, #02162b 55%, transparent);
 }
 
-/* Buttons. Primary: sunlit gold, the colour of the clouds. */
+/* ---- Buttons & Links: inlaid into the water, clouds, and sunlit stone ------------------- */
 .button {
-  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  position: relative;
+  overflow: hidden;
+  letter-spacing: 0.01em;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease,
+    color 180ms ease;
 }
 
+/* Primary button on the sky: a smooth cloud-gold medallion with soft, radiant edges. */
 .button--primary {
-  border-color: color-mix(in srgb, #ffffff 45%, var(--sun-gold));
-  background: linear-gradient(180deg, #f8d98c 0%, var(--sun-gold) 55%, var(--sun-gold-deep) 100%);
+  border-color: color-mix(in srgb, var(--sun-bright) 70%, var(--sun-gold));
+  background: linear-gradient(180deg, var(--sun-bright) 0%, var(--sun-gold) 55%, var(--sun-gold-deep) 100%);
   color: var(--paper-ink);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 70%, transparent), 0 0.5rem 1.25rem -0.5rem color-mix(in srgb, #8a5a10 70%, transparent);
-  text-shadow: none;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 85%, transparent),
+    0 0.65rem 1.6rem -0.45rem color-mix(in srgb, #031b33 65%, transparent),
+    0 0 1.5rem -0.25rem color-mix(in srgb, var(--sun-gold) 45%, transparent);
+  text-shadow: 0 1px 0 color-mix(in srgb, #ffffff 45%, transparent);
 }
 
 .button--primary:hover {
-  background: linear-gradient(180deg, #fbe3a6 0%, #f6d27c 60%, var(--sun-gold) 100%);
+  border-color: var(--sun-bright);
+  background: linear-gradient(180deg, #fffae6 0%, #f8d991 55%, var(--sun-gold) 100%);
   color: var(--paper-ink);
-  transform: translateY(-1px);
+  transform: translateY(-1.5px);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0.85rem 1.9rem -0.45rem color-mix(in srgb, #031b33 70%, transparent),
+    0 0 2rem -0.15rem color-mix(in srgb, var(--sun-gold) 70%, transparent);
 }
 
-/* Inside paper, the primary stays deep ink, lit with a gold edge. */
+.button--primary:active {
+  transform: translateY(0);
+}
+
+/* Inside stone paper surfaces, the primary button is deep lake water with a warm gold rim. */
 :is(.panel, .lab-window-body, .receipt-document, .verdict-card) .button--primary {
-  border-color: var(--paper-ink);
-  background: linear-gradient(180deg, #123a5c 0%, var(--paper-ink) 100%);
+  border-color: color-mix(in srgb, var(--sun-gold) 45%, var(--paper-ink));
+  background: linear-gradient(180deg, #154870 0%, var(--paper-ink) 100%);
   color: var(--color-on-dark);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 18%, transparent), 0 0.5rem 1rem -0.5rem color-mix(in srgb, #031f3a 60%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--sun-bright) 28%, transparent),
+    0 0.5rem 1.25rem -0.45rem color-mix(in srgb, #031f3a 60%, transparent);
+  text-shadow: none;
 }
 
 :is(.panel, .lab-window-body, .receipt-document, .verdict-card) .button--primary:hover {
-  background: linear-gradient(180deg, #164874 0%, #0e3456 100%);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 18%, transparent), 0 0 0 2px var(--sun-gold);
+  border-color: var(--sun-gold);
+  background: linear-gradient(180deg, #1b578a 0%, #103c5e 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--sun-bright) 40%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--sun-gold) 50%, transparent),
+    0 0.65rem 1.4rem -0.45rem color-mix(in srgb, #031f3a 70%, transparent);
 }
 
-/* Secondary on the sky: glass. Inside paper it stays cream. */
+/* Secondary button on the sky: clear lake water, softly frosted, letting the clouds shine through. */
 .button--secondary {
   border-color: var(--glass-line);
   background: var(--glass-sky);
   color: var(--color-on-dark);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff2c6 22%, transparent),
+    0 0.5rem 1.25rem -0.5rem color-mix(in srgb, #02162b 55%, transparent);
   text-shadow: none;
 }
 
 .button--secondary:hover {
-  border-color: var(--sun-gold);
+  border-color: color-mix(in srgb, var(--sun-gold) 80%, transparent);
   background: var(--glass-sky-strong);
+  color: var(--sun-bright);
+  transform: translateY(-1.5px);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff2c6 35%, transparent),
+    0 0 1.25rem -0.25rem color-mix(in srgb, var(--sun-gold) 45%, transparent);
 }
 
+/* Inside stone paper surfaces, the secondary button is lightly carved limestone. */
 :is(.panel, .lab-window-body, .receipt-document, .verdict-card) .button--secondary {
-  border-color: var(--paper-border-strong);
-  background: color-mix(in srgb, #fffaf0 70%, transparent);
+  border-color: color-mix(in srgb, var(--paper-border-strong) 65%, transparent);
+  background: linear-gradient(180deg, #fffdf8 0%, #f2e8d2 100%);
   color: var(--paper-ink);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0.25rem 0.6rem -0.25rem color-mix(in srgb, var(--paper-ink) 18%, transparent);
 }
 
 :is(.panel, .lab-window-body, .receipt-document, .verdict-card) .button--secondary:hover {
   border-color: var(--paper-ink);
-  background: #fffaf0;
+  background: linear-gradient(180deg, #ffffff 0%, #f7edd7 100%);
+  color: var(--paper-ink);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 1px color-mix(in srgb, var(--sun-gold) 65%, transparent);
 }
 
-/* Navigation, filters and the environment badge: glass pills on the sky. */
+/* Arrow links in the hero and on cards become tactile glass/stone capsules. */
+.lab-intro .arrow-link {
+  padding: var(--space-3) var(--space-5);
+  border: var(--border-thin) solid var(--glass-line);
+  border-radius: var(--radius-round);
+  background: var(--glass-sky);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    var(--glass-sky-highlight),
+    0 0.5rem 1.25rem -0.45rem color-mix(in srgb, #02162b 62%, transparent);
+  color: var(--color-on-dark);
+  text-decoration: none;
+  text-shadow: none;
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.lab-intro .arrow-link:hover {
+  border-color: var(--sun-gold);
+  background: var(--glass-sky-strong);
+  color: var(--sun-bright);
+  transform: translateY(-1.5px);
+  box-shadow:
+    var(--glass-sky-highlight),
+    0 0 1.25rem -0.25rem color-mix(in srgb, var(--sun-gold) 45%, transparent);
+}
+
+.providers-actions .arrow-link {
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-thin) solid var(--paper-border-strong);
+  border-radius: var(--radius-round);
+  background: linear-gradient(180deg, #fffdf7 0%, #f1e6ce 100%);
+  box-shadow: inset 0 1px 0 #ffffff;
+  color: var(--paper-ink);
+  text-decoration: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.providers-actions .arrow-link:hover {
+  border-color: var(--paper-ink);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 2px color-mix(in srgb, var(--sun-gold) 55%, transparent);
+}
+
+.providers-actions .arrow-link .arrow {
+  color: var(--paper-accent);
+}
+
+/* Navigation, filters and the environment badge: atmospheric glass pills on the sky. */
 .site-nav {
   padding: var(--space-1);
   border: var(--border-thin) solid var(--glass-line);
@@ -508,21 +773,26 @@ body {
   background: var(--glass-sky);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff2c6 22%, transparent);
 }
 
 .nav-link {
-  color: color-mix(in srgb, var(--color-on-dark) 82%, transparent);
+  color: color-mix(in srgb, var(--color-on-dark) 90%, transparent);
   text-shadow: none;
+  transition: background 180ms ease, color 180ms ease, box-shadow 180ms ease;
 }
 
 .nav-link:hover {
-  color: var(--color-on-dark);
+  background: color-mix(in srgb, #ffffff 12%, transparent);
+  color: var(--sun-bright);
 }
 
 .nav-link[aria-current="page"] {
-  background: var(--glass-paper-strong);
+  background: linear-gradient(180deg, #fffaf0 0%, #f3e5c6 100%);
   color: var(--paper-ink);
-  box-shadow: var(--glass-highlight);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0.25rem 0.75rem -0.25rem color-mix(in srgb, #02162b 45%, transparent);
 }
 
 .environment-badge,
@@ -534,60 +804,197 @@ body {
   color: var(--color-on-dark);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
+  box-shadow:
+    var(--glass-sky-highlight),
+    0 0.45rem 1rem -0.45rem color-mix(in srgb, #02162b 55%, transparent);
   text-shadow: none;
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+/* Environment badge echoes the monolith's CRT phosphor telemetry */
+.environment-badge {
+  border-color: color-mix(in srgb, var(--crt-glow) 38%, var(--glass-line));
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--crt-surface) 82%, var(--sky-deep)) 0%,
+    color-mix(in srgb, var(--crt-deep) 88%, var(--sky-deep)) 100%
+  );
+  color: var(--crt-glow);
+}
+
+.environment-dot {
+  box-shadow: 0 0 0.5rem currentColor;
+}
+
+.environment-badge--diana .environment-dot {
+  background: var(--crt-glow);
+  color: var(--crt-glow);
 }
 
 .filter-button:hover {
   border-color: var(--sun-gold);
+  transform: translateY(-1px);
 }
 
 .filter-button[aria-pressed="true"] {
-  border-color: var(--glass-paper-strong);
-  background: var(--glass-paper-strong);
+  border-color: var(--sun-gold);
+  background: linear-gradient(180deg, #fffaf0 0%, #f3e5c6 100%);
   color: var(--paper-ink);
+  box-shadow: inset 0 1px 0 #ffffff;
 }
 
-/* The brand marks: a small sun. */
-.brand-mark,
-.footer-mark {
-  background: radial-gradient(circle at 35% 30%, #fbe3a6 0%, var(--sun-gold) 55%, var(--sun-gold-deep) 100%);
-  box-shadow: 0 0 0 1px color-mix(in srgb, #ffffff 40%, transparent), 0 0 1.25rem color-mix(in srgb, var(--sun-gold) 55%, transparent);
-  color: var(--paper-ink);
+.filter-count {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-thin) solid var(--glass-line);
+  border-radius: var(--radius-round);
+  background: var(--glass-sky);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--color-on-dark);
   text-shadow: none;
 }
 
-/* The lab window: deep sky glass. */
+/* The brand marks: a bespoke Quantum Monolith emblem (sunlit stone + CRT phosphor + quantum phase wave + gold trap qubit). */
+.brand-mark,
+.footer-mark {
+  overflow: hidden;
+  border-radius: 0.55rem;
+  background: transparent;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, #ffffff 35%, transparent),
+    0 0.35rem 0.9rem -0.2rem color-mix(in srgb, #02162b 65%, transparent),
+    0 0 1.15rem -0.25rem color-mix(in srgb, var(--sun-gold) 55%, transparent);
+}
+
+.brand-logo-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.brand-logo-svg .logo-stone {
+  fill: var(--sun-gold);
+  stroke: var(--sun-bright);
+  stroke-width: 1.2;
+}
+
+.brand-logo-svg .logo-crt {
+  fill: var(--crt-surface);
+  stroke: #051c2c;
+  stroke-width: 1.2;
+}
+
+.brand-logo-svg .logo-wave {
+  stroke: var(--crt-glow);
+}
+
+.brand-logo-svg .logo-wave-inner {
+  stroke: var(--crt-glow);
+  stroke-opacity: 0.48;
+}
+
+.brand-logo-svg .logo-qubit {
+  fill: var(--sun-gold);
+  stroke: var(--sun-bright);
+  stroke-width: 0.9;
+}
+
+.brand-logo-svg .logo-pixel {
+  fill: var(--sun-bright);
+}
+
+/* The Lab console window: framed like the monolith — CRT bezel top, translucent limestone body. */
 .hero-lab {
-  border-color: var(--glass-line);
-  background: var(--glass-sky-strong);
+  border-color: color-mix(in srgb, var(--sun-gold) 38%, transparent);
+  border-radius: var(--radius-immersive);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--crt-surface) 78%, transparent) 0%, color-mix(in srgb, #073a5c 65%, transparent) 100%);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--sun-bright) 38%, transparent),
+    var(--glass-shadow);
 }
 
 .lab-window-bar {
-  color: color-mix(in srgb, var(--color-on-dark) 70%, transparent);
+  border-bottom: var(--border-thin) solid var(--crt-line);
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--color-screen) 75%, var(--crt-glow)) 0%, var(--crt-deep) 88%);
+  color: color-mix(in srgb, var(--crt-glow) 90%, transparent);
 }
 
-.window-dots,
-.lab-live {
+.window-dots {
   color: var(--sun-gold);
+  text-shadow: 0 0 0.5rem color-mix(in srgb, var(--sun-gold) 65%, transparent);
+}
+
+.lab-live {
+  padding: 0.15rem var(--space-2);
+  border: var(--border-thin) solid var(--crt-line);
+  border-radius: var(--radius-round);
+  background: color-mix(in srgb, var(--crt-surface) 80%, transparent);
+  color: var(--crt-glow);
+  text-shadow: 0 0 0.6rem color-mix(in srgb, var(--crt-glow) 55%, transparent);
+}
+
+.lab-window-body {
+  background: var(--glass-paper-strong);
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+
+.step-number {
+  border: var(--border-thin) solid color-mix(in srgb, var(--sun-amber) 35%, transparent);
+  background: linear-gradient(180deg, var(--sun-bright) 0%, var(--sun-gold) 100%);
+  color: var(--paper-ink);
+  font-weight: var(--weight-bold);
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+
+/* Provider radio tiles inside the Lab console: smooth sculpted limestone switches */
+.provider-option {
+  border-color: var(--paper-border-strong);
+  background: linear-gradient(180deg, #ffffff 0%, #f5ebd6 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0.2rem 0.5rem -0.2rem color-mix(in srgb, var(--paper-ink) 16%, transparent);
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.provider-option:hover {
+  border-color: var(--paper-accent);
+  transform: translateY(-1px);
+}
+
+.provider-option:has(input:checked) {
+  border-color: var(--paper-ink);
+  background: linear-gradient(180deg, #fffdf8 0%, #f8e8c2 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 1.5px var(--sun-gold),
+    0 0.45rem 1rem -0.35rem color-mix(in srgb, var(--sun-amber) 35%, transparent);
+}
+
+.provider-option input:checked ~ .radio-mark {
+  border-color: var(--paper-ink);
+  background: var(--paper-ink);
+  box-shadow:
+    inset 0 0 0 3px var(--sun-gold),
+    0 0 0.5rem color-mix(in srgb, var(--sun-gold) 65%, transparent);
 }
 
 /* Small chips inside paper: warm stone rather than grey. */
 .code-value,
 .local-badge,
 .threshold-label {
-  background: color-mix(in srgb, #e9dfc8 80%, transparent);
+  border: var(--border-thin) solid color-mix(in srgb, var(--paper-border-strong) 65%, transparent);
+  background: color-mix(in srgb, #efe4cc 88%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 70%, transparent);
 }
 
 /* Icons and kickers on the sky take the sunlit gold. */
 .view > :not(.panel) .eyebrow,
-.lab-intro .eyebrow,
 .page-heading .eyebrow,
 .section-intro .eyebrow,
-.hero-copy .eyebrow {
-  color: color-mix(in srgb, var(--sun-gold) 75%, var(--color-on-dark));
+.hero-copy .eyebrow,
+.lab-intro .eyebrow {
+  color: var(--sun-bright);
 }
 
 .arrow-link .arrow,
@@ -595,50 +1002,91 @@ body {
   color: var(--sun-gold);
 }
 
+.breadcrumbs {
+  display: inline-flex;
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-thin) solid var(--glass-line);
+  border-radius: var(--radius-round);
+  background: var(--glass-sky);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-sky-highlight);
+  text-shadow: none;
+}
+
 .text-link,
 .arrow-link {
   text-decoration-color: color-mix(in srgb, var(--sun-gold) 70%, transparent);
 }
 
-/* Footer: no band, just a line of text over the landscape. */
+/* Footer: no heavy band, an atmospheric horizon line over the landscape. */
 .footer-tech {
-  color: color-mix(in srgb, var(--color-on-dark) 80%, transparent);
+  color: color-mix(in srgb, var(--color-on-dark) 86%, transparent);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .panel, .verdict-card, .receipt-document, .proof-strip, .job-row-link, .providers-card, .providers-empty {
-    background-color: var(--glass-paper-strong);
+    background-color: #fffaf0;
   }
 }
 
-/* Text that sits on the landscape gets a pane of deep-sky glass: legible over bright clouds. */
+/* Text sitting directly on the clouds: soft panes of deep-sky atmosphere that share the sky's light. */
 .page-heading-copy,
 .lab-run-section .hero-copy,
-.protocol-section {
+.protocol-section,
+.providers-board-head {
   padding: var(--space-6) var(--space-7);
   border: var(--border-thin) solid var(--glass-line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-immersive);
   background: var(--glass-sky-strong);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--sun-bright) 25%, transparent),
+    var(--glass-shadow);
   text-shadow: none;
+}
+
+.providers-board-head {
+  padding: var(--space-5) var(--space-6);
 }
 
 .page-heading-copy .page-lede,
 .lab-run-section .hero-lede,
-.protocol-section p {
-  color: color-mix(in srgb, var(--color-on-dark) 88%, transparent);
+.protocol-section p,
+.providers-board-head .providers-board-lede {
+  color: color-mix(in srgb, var(--color-on-dark) 92%, transparent);
 }
 
 .protocol-section {
   margin-top: var(--space-10);
 }
 
+.protocol-index {
+  display: inline-block;
+  padding: 0.15rem var(--space-2);
+  border: var(--border-thin) solid color-mix(in srgb, var(--sun-gold) 50%, transparent);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--sun-gold) 18%, transparent);
+  color: var(--sun-bright);
+}
+
+.providers-note {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-thin) solid var(--glass-line);
+  border-radius: var(--radius-md);
+  background: var(--glass-sky);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: color-mix(in srgb, var(--color-on-dark) 90%, transparent);
+  text-shadow: none;
+}
+
 @media (max-width: 40em) {
   .page-heading-copy,
   .lab-run-section .hero-copy,
-  .protocol-section {
+  .protocol-section,
+  .providers-board-head {
     padding: var(--space-5);
   }
 }
