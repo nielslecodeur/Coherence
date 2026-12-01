@@ -1,11 +1,11 @@
 import type { JobView } from "@coherence/types";
-import monolithVideo from "../assets/monolith.mp4";
-import monolithPoster from "../assets/monolith.jpg";
+import monolith from "../assets/monolith.jpg";
 import { h } from "../lib/dom";
 
 /**
- * The sealed machine: a quantum computer nobody can look inside. Its screen shows what Coherence
- * lets anyone do — re-count the hidden traps and get the verdict — using the real jobs' numbers.
+ * The sealed machine, inlaid in the page: a quantum computer nobody can look inside. It sits
+ * behind the content, its top dissolving into the page's sky; scrolling fades it away until only
+ * the sky remains. Its screen shows what Coherence lets anyone do: re-count the hidden traps.
  * Art: Krzysztof Deptula (@deptulaaa), used with permission.
  */
 interface ScreenFrame {
@@ -34,34 +34,47 @@ function screenContent(frame: ScreenFrame): HTMLElement[] {
   ];
 }
 
-export function monolithStage(honest: JobView, lazy: JobView, title: HTMLElement): HTMLElement {
+const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** 0 at the top of the page, 1 once the reader has scrolled most of a screen. */
+export function stageProgress(scrollY: number, viewportHeight: number): number {
+  if (viewportHeight <= 0) return 1;
+  return Math.min(1, Math.max(0, scrollY / (viewportHeight * 0.6)));
+}
+
+export function monolithStage(honest: JobView, lazy: JobView): HTMLElement {
   const frames = [frameFor(honest, "honest-q"), frameFor(lazy, "lazy-q")].filter((frame): frame is ScreenFrame => frame !== null);
-  const screen = h("div", { className: "monolith-screen", attrs: { role: "img", "aria-label": frames.map((f) => `${f.provider}: traps ${f.traps} of 1000, ${f.verdict}`).join("; ") } });
-  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const screen = h("div", { className: "monolith-screen" });
   let index = 0;
-  const show = () => screen.replaceChildren(h("div", { className: "screen-frame", attrs: { "aria-hidden": "true" } }, ...screenContent(frames[index])));
+  const show = () => screen.replaceChildren(h("div", { className: "screen-frame" }, ...screenContent(frames[index])));
   if (frames.length) show();
-  if (frames.length > 1 && !reduced) {
+
+  const stage = h("div", { className: "monolith-stage", attrs: { "aria-hidden": "true" } },
+    h("div", { className: "monolith-art" },
+      h("img", { className: "monolith-media", attrs: { src: monolith, alt: "", decoding: "async", fetchpriority: "high" } }),
+      screen,
+    ),
+  );
+
+  if (frames.length > 1 && !reducedMotion()) {
     const timer = setInterval(() => {
-      if (!screen.isConnected) { clearInterval(timer); return; }
+      if (!stage.isConnected) { clearInterval(timer); return; }
       index = (index + 1) % frames.length;
       show();
     }, 3200);
   }
 
-  const video = h("video", {
-    className: "monolith-media",
-    attrs: { src: monolithVideo, poster: monolithPoster, muted: true, loop: true, playsinline: true, autoplay: !reduced, preload: reduced ? "none" : "auto", "aria-hidden": "true", tabindex: "-1" },
-  });
-  video.muted = true;
+  let pending = false;
+  const update = () => {
+    pending = false;
+    if (!stage.isConnected) { window.removeEventListener("scroll", onScroll); return; }
+    stage.style.setProperty("--stage-progress", stageProgress(window.scrollY, window.innerHeight).toFixed(3));
+  };
+  const onScroll = () => {
+    if (!pending) { pending = true; requestAnimationFrame(update); }
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  requestAnimationFrame(update);
 
-  return h("figure", { className: "monolith-stage" },
-    h("div", { className: "monolith-frame" }, video, screen),
-    title,
-    h("figcaption", { className: "monolith-credit" },
-      "The sealed machine. You can’t look inside, so Coherence re-counts its hidden traps. Art: ",
-      h("a", { text: "Krzysztof Deptula", attrs: { href: "https://x.com/deptulaaa/status/2095518773985874223", target: "_blank", rel: "noopener noreferrer" } }),
-      ", used with permission.",
-    ),
-  );
+  return stage;
 }

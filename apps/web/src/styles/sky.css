@@ -1,0 +1,325 @@
+/*
+ * Sky theme. The page *is* the painting's sky (sampled at its top edge, #074476): the monolith
+ * is inlaid into it on the Lab and fades away on scroll, leaving only the sky. Text on the sky is
+ * cream; "paper" surfaces (cards, panels, the receipt) carry the original ink palette. Colour
+ * tokens are re-scoped, so every component follows without being rewritten.
+ * Art: Krzysztof Deptula (@deptulaaa), used with permission.
+ */
+:root {
+  --sky: #074476;
+  --sky-deep: #052f55;
+  --paper-ink: #0b2a45;
+  --paper-muted: #4a5a66;
+  --paper-subtle: #6d7a80;
+  --paper-border: #dccfb2;
+  --paper-border-strong: #b9a77f;
+  --paper-accent: #0f5c8c;
+  --paper-brand-deep: #063f6c;
+  --sky-muted: #bdd2e4;
+  --sky-subtle: #8fb0cc;
+  --sky-border: #ffffff2e;
+  --sky-border-strong: #ffffff59;
+  --sky-accent: #ffe2a0;
+}
+
+body {
+  --color-ink: var(--color-on-dark);
+  --color-muted: var(--sky-muted);
+  --color-subtle: var(--sky-subtle);
+  --color-border: var(--sky-border);
+  --color-border-strong: var(--sky-border-strong);
+  --color-accent: var(--sky-accent);
+  --color-brand-deep: var(--color-on-dark);
+  --color-focus: var(--color-signal);
+  --color-on-ink: var(--paper-ink);
+  background: linear-gradient(180deg, var(--sky) 0%, var(--sky) 55%, var(--sky-deep) 100%) fixed var(--sky);
+  color: var(--color-ink);
+}
+
+/* Paper: everything that has its own surface goes back to the ink palette. */
+.panel,
+.verdict-card,
+.receipt-document,
+.lab-window-body,
+.proof-strip,
+.job-row-link,
+.providers-card,
+.providers-empty,
+.filter-button,
+.button--secondary,
+.threshold-label,
+.environment-badge {
+  --color-ink: var(--paper-ink);
+  --color-muted: var(--paper-muted);
+  --color-subtle: var(--paper-subtle);
+  --color-border: var(--paper-border);
+  --color-border-strong: var(--paper-border-strong);
+  --color-accent: var(--paper-accent);
+  --color-brand-deep: var(--paper-brand-deep);
+  --color-focus: var(--paper-accent);
+  --color-on-ink: var(--color-on-dark);
+  color: var(--color-ink);
+}
+
+/* Elements filled with "ink" take the contrasting text of their context. */
+.button--primary,
+.nav-link[aria-current="page"],
+.filter-button[aria-pressed="true"],
+.skip-link {
+  color: var(--color-on-ink);
+}
+
+.button--primary:hover {
+  background: var(--color-signal);
+  color: var(--paper-ink);
+}
+
+/* The header floats on the sky, like the reference: no bar, no border. */
+.site-header {
+  position: relative;
+  z-index: 2;
+  border-bottom-color: var(--color-transparent);
+  background: var(--color-transparent);
+}
+
+.brand-mark {
+  background: var(--color-signal);
+  color: var(--paper-ink);
+}
+
+.site-footer {
+  position: relative;
+  background: var(--sky-deep);
+  color: var(--color-on-dark);
+}
+
+.footer-mark {
+  background: var(--color-signal);
+  color: var(--paper-ink);
+}
+
+.hero-lab {
+  border-color: var(--paper-ink);
+  background: var(--paper-ink);
+}
+
+.main-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- The monolith, inlaid ---------------------------------------------------------------- */
+.monolith-stage {
+  --stage-progress: 0;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  opacity: max(0, calc(1 - var(--stage-progress) * 1.6));
+  pointer-events: none;
+}
+
+/* Full width; its top sits low enough to leave the headline in open sky. */
+.monolith-art {
+  position: absolute;
+  top: max(45vh, calc(100vh - 0.56 * max(100vw, 150vh) + 6vh));
+  left: 50%;
+  width: max(100vw, 150vh);
+  aspect-ratio: 2580 / 1440;
+  transform: translate(-50%, calc(var(--stage-progress) * 10vh)) scale(calc(1 + var(--stage-progress) * 0.05));
+  transform-origin: 50% 30%;
+  -webkit-mask-image: linear-gradient(180deg, var(--color-transparent) 0%, var(--paper-ink) 16%);
+  mask-image: linear-gradient(180deg, var(--color-transparent) 0%, var(--paper-ink) 16%);
+}
+
+.monolith-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Exactly over the painted CRT screen (measured on the frame). */
+.monolith-screen {
+  position: absolute;
+  top: 22.4%;
+  left: 47.1%;
+  width: 22.2%;
+  height: 27.6%;
+  display: grid;
+  place-items: center;
+  border-radius: 9% / 14%;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--color-screen) 70%, var(--color-screen-glow)) 0%, var(--color-screen) 75%);
+  box-shadow: inset 0 0 1.6vw color-mix(in srgb, var(--paper-ink) 70%, var(--color-transparent));
+  color: var(--color-screen-glow);
+  font-family: var(--font-mono);
+  container-type: inline-size;
+}
+
+.monolith-screen::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--paper-ink) 22%, var(--color-transparent)) 0 1px, var(--color-transparent) 1px 3px);
+  content: "";
+}
+
+.screen-frame {
+  display: grid;
+  gap: 2.4cqw;
+  justify-items: start;
+  animation: screen-in 420ms steps(6, end);
+}
+
+.screen-line {
+  font-size: 4.7cqw;
+  white-space: nowrap;
+  text-shadow: 0 0 2.6cqw var(--color-screen-glow);
+}
+
+.screen-line--dim {
+  opacity: 0.7;
+}
+
+.screen-verdict {
+  margin-top: 1.6cqw;
+  font-size: 11.5cqw;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 4cqw currentColor;
+}
+
+.screen-verdict--pay {
+  color: var(--color-signal);
+}
+
+.screen-verdict--slash {
+  color: color-mix(in srgb, var(--color-bad) 55%, var(--color-on-dark));
+}
+
+@container (max-width: 16rem) {
+  .screen-line--detail {
+    display: none;
+  }
+}
+
+@keyframes screen-in {
+  from { opacity: 0; filter: blur(2px); }
+  to { opacity: 1; filter: none; }
+}
+
+/* ---- Lab intro: centred in the open sky, above the machine ------------------------------ */
+.lab-view {
+  padding-top: var(--space-0);
+}
+
+.lab-intro {
+  display: flex;
+  min-height: calc(100svh - 5.5rem);
+  flex-direction: column;
+  align-items: center;
+  padding-top: clamp(var(--space-6), 6vh, var(--space-10));
+  text-align: center;
+}
+
+.lab-intro h1 {
+  max-width: 16ch;
+  font-size: clamp(2.5rem, 6.2vw, 5.75rem);
+  line-height: var(--line-tight);
+  text-shadow: 0 0.1em 0.6em var(--sky);
+}
+
+.lab-intro .hero-title-accent {
+  margin-inline: auto;
+}
+
+.lab-intro .hero-title-accent::after {
+  background: var(--color-signal);
+}
+
+.lab-intro .hero-lede {
+  max-width: 42rem;
+  margin-block: var(--space-5) var(--space-6);
+  color: var(--color-on-dark);
+  text-shadow: 0 0 1.5em var(--sky);
+}
+
+.lab-intro .hero-actions {
+  justify-content: center;
+}
+
+.lab-intro .monolith-credit {
+  align-self: flex-start;
+  max-width: 34rem;
+  margin-top: auto;
+  padding-bottom: var(--space-4);
+  text-align: left;
+  color: var(--color-on-dark);
+  font-size: var(--font-xs);
+  opacity: 0.8;
+  text-shadow: 0 0 1em var(--paper-ink);
+}
+
+.monolith-credit a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.lab-run-section {
+  align-items: start;
+}
+
+.lab-run-title {
+  margin-top: var(--space-4);
+  font-size: var(--font-4xl);
+  line-height: var(--line-heading);
+}
+
+@media (max-height: 44rem) and (min-width: 56em) {
+  .lab-intro .hero-lede {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monolith-art {
+    transform: translateX(-50%);
+  }
+
+  .screen-frame {
+    animation: none;
+  }
+}
+
+/* ---- Trap meters as shots: each dot is a slice of the 1,000 shots ----------------------- */
+.meter-fill {
+  background: radial-gradient(circle, var(--color-accent) 42%, var(--color-transparent) 46%) 0 50% / var(--space-2) var(--space-2) repeat-x;
+}
+
+.trap-table tbody tr:has(.status-badge--pass) .meter-fill {
+  background: radial-gradient(circle, var(--color-good) 42%, var(--color-transparent) 46%) 0 50% / var(--space-2) var(--space-2) repeat-x;
+}
+
+.trap-table tbody tr:has(.status-badge--slash) .meter-fill {
+  background: radial-gradient(circle, var(--color-bad) 42%, var(--color-transparent) 46%) 0 50% / var(--space-2) var(--space-2) repeat-x;
+}
+
+.hero-assurances li::before {
+  color: var(--color-signal);
+}
+
+.footer-tech a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* Portrait screens: a smaller machine, so the headline and buttons stay in open sky. */
+@media (max-aspect-ratio: 3 / 4) {
+  .monolith-art {
+    top: max(52vh, calc(100vh - 0.56 * max(100vw, 115vh) + 6vh));
+    width: max(100vw, 115vh);
+  }
+
+  .lab-intro .monolith-credit {
+    display: none;
+  }
+}
