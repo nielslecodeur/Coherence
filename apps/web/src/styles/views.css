@@ -228,10 +228,18 @@
 
 .proof-strip {
   display: grid;
-  padding-block: var(--space-8);
-  border-block: var(--border-thin) solid var(--color-border);
+  padding: var(--space-6);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
   grid-template-columns: repeat(4, 1fr);
   gap: var(--space-6);
+}
+
+.proof-stat + .proof-stat {
+  padding-left: var(--space-6);
+  border-left: var(--border-thin) solid var(--color-border);
 }
 
 .proof-stat {
@@ -243,6 +251,7 @@
 .proof-stat strong {
   font-size: var(--font-3xl);
   font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
   letter-spacing: var(--tracking-heading);
   line-height: var(--line-tight);
 }
@@ -624,7 +633,13 @@
 
 @media (max-width: 48em) {
   .proof-strip {
+    padding: var(--space-5);
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .proof-stat + .proof-stat {
+    padding-left: var(--space-0);
+    border-left: var(--space-0);
   }
 
   .protocol-steps {
