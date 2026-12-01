@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
-import { hexToBech32 } from "@qorechain/rdk";
-import { kemKeyFromSeed, sealJson, openJson } from "../src/seal.ts";
-import { encodePost, decodePost, readPosts } from "../src/posts.ts";
+import { gzipSync, createGzip } from "node:zlib";
+import { sha3_256 } from "@noble/hashes/sha3.js";
+import { hexToBech32, sealEnvelope } from "@qorechain/rdk";
+import { kemKeyFromSeed, sealJson, openJson, gunzip, MAX_JSON_BYTES } from "../src/seal.ts";
+import { encodePost, decodePost, readPosts, MAX_POST_BYTES } from "../src/posts.ts";
 import { fixtureSeed } from "../src/keys.ts";
 
 const w = { chainId: "qorechain-diana", rollupId: "coherence-test" };
@@ -71,5 +73,99 @@ describe("inbox posts", () => {
     const got = await readPosts(entries);
     expect(got.map((g) => (g.post as { jobId: string }).jobId)).toEqual([small.jobId, big.jobId]);
     expect(got[1].poster).toBe("qor1a");
+  });
+});
+
+describe("bounded decompression (audit #7, finding 6)", () => {
+  const at = (payload: Uint8Array, sequence: number, poster = "qor1a") => ({ sequence: BigInt(sequence), height: sequence, poster, payload });
+  /** Chunk any gzip bytes the way encodePost does (what an attacker can post). */
+  const chunk = (z: Uint8Array, over: { count?: number; index?: (i: number) => number; size?: number } = {}) => {
+    const size = over.size ?? MAX_POST_BYTES - 14;
+    const id = sha3_256(z).slice(0, 8);
+    const n = Math.ceil(z.length / size);
+    return Array.from({ length: n }, (_, i) => {
+      const data = z.subarray(i * size, (i + 1) * size);
+      const out = new Uint8Array(14 + data.length);
+      out.set([0x43, 0x48, 0x4b, 0x31], 0); out.set(id, 4);
+      out[12] = over.index ? over.index(i) : i; out[13] = over.count ?? n;
+      out.set(data, 14);
+      return out;
+    });
+  };
+  /** gzip of `mib` MiB of zeros, built in a stream (no big buffer in the test). */
+  const bomb = (mib: number) => new Promise<Uint8Array>((resolve) => {
+    const g = createGzip({ level: 9 });
+    const parts: Buffer[] = [];
+    g.on("data", (b: Buffer) => parts.push(b));
+    g.on("end", () => resolve(new Uint8Array(Buffer.concat(parts))));
+    const mb = Buffer.alloc(1 << 20);
+    for (let i = 0; i < mib; i++) g.write(mb);
+    g.end();
+  });
+  const jsonPost = (bytes: number) => {
+    const head = { p: "coherence/v1", type: "job.traps", jobId: "ef".repeat(16), trapsEnvelope: "" };
+    const pad = bytes - JSON.stringify(head).length;
+    return { ...head, trapsEnvelope: randomBytes(Math.ceil(pad / 2)).toString("hex").slice(0, pad) };
+  };
+
+  it("the cap is documented and well above the largest real post (job.result ~58 KB, sealed counts ~121 KB)", () => {
+    expect(MAX_JSON_BYTES).toBe(1 << 20);
+  });
+
+  it("a chunked gzip bomb (256 MiB of zeros) is skipped promptly, without inflating it", async () => {
+    const z = await bomb(256);
+    const parts = chunk(z);
+    expect(parts.length).toBeLessThanOrEqual(255);
+    const [one] = await encodePost({ p: "coherence/v1", type: "job.traps", jobId: "ab".repeat(16), trapsEnvelope: "00" });
+    const before = process.memoryUsage().arrayBuffers;
+    const t0 = performance.now();
+    const got = await readPosts([...parts.map((p, i) => at(p, i + 1)), at(one, 1000)]);
+    const ms = performance.now() - t0;
+    const grew = process.memoryUsage().arrayBuffers - before;
+    expect(got.map((g) => g.post.type)).toEqual(["job.traps"]); // the bomb is dropped, the next post still read
+    expect(ms).toBeLessThan(1500);
+    expect(grew).toBeLessThan(32 << 20);
+  });
+
+  it("gunzip stops at the limit while streaming", async () => {
+    const z = await bomb(64);
+    await expect(gunzip(z, 1024)).rejects.toThrow(/limit/);
+    await expect(gunzip(z)).rejects.toThrow(/limit/);
+    expect((await gunzip(gzipSync(Buffer.alloc(1024)), 1024)).length).toBe(1024);
+  });
+
+  it("a post exactly at the limit is read, one byte over is not", async () => {
+    const ok = jsonPost(MAX_JSON_BYTES);
+    expect(JSON.stringify(ok).length).toBe(MAX_JSON_BYTES);
+    const okParts = await encodePost(ok as never);
+    expect((await readPosts(okParts.map((p, i) => at(p, i + 1)))).length).toBe(1);
+    const over = jsonPost(MAX_JSON_BYTES + 1);
+    await expect(encodePost(over as never)).rejects.toThrow(/limit|bytes/);
+    const overParts = chunk(gzipSync(Buffer.from(JSON.stringify(over))));
+    expect(await readPosts(overParts.map((p, i) => at(p, i + 1)))).toEqual([]);
+  });
+
+  it("truncated gzip is skipped", async () => {
+    const z = gzipSync(Buffer.from(JSON.stringify(jsonPost(20_000))));
+    expect(await readPosts(chunk(new Uint8Array(z.subarray(0, z.length - 12))).map((p, i) => at(p, i + 1)))).toEqual([]);
+  });
+
+  it("invalid chunk metadata is skipped: count 0, index >= count, inconsistent totals, duplicate index, oversize chunk", async () => {
+    const z = new Uint8Array(gzipSync(Buffer.from(JSON.stringify(jsonPost(30_000)))));
+    const good = chunk(z);
+    expect(good.length).toBeGreaterThan(1);
+    const read = async (parts: Uint8Array[]) => readPosts(parts.map((p, i) => at(p, i + 1)));
+    expect(await read(chunk(z, { count: 0 }))).toEqual([]);
+    expect(await read(chunk(z, { index: (i) => i + good.length }))).toEqual([]);
+    expect(await read([...good.slice(0, -1), chunk(z, { count: good.length + 1 }).at(-1)!])).toEqual([]);
+    expect(await read([good[0], good[0], ...good.slice(2)])).toEqual([]); // index 0 twice, index 1 missing
+    expect(await read(chunk(z, { size: MAX_POST_BYTES }))).toEqual([]); // entries over 6 KiB are not valid qledger posts
+    expect((await read(good)).length).toBe(1); // control
+  });
+
+  it("a sealed payload that inflates past the limit does not open", async () => {
+    const z = await bomb(16);
+    const env = sealEnvelope({ ...w, epoch: 0, recipients: [to(lab)], plaintext: z });
+    await expect(openJson(Buffer.from(env).toString("hex"), { ...w, member: lab.member, decapsulationKey: lab.seed })).rejects.toThrow(/limit/);
   });
 });

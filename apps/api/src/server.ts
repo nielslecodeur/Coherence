@@ -37,19 +37,30 @@ async function liveMarket(): Promise<{ chain: Chain; tower: { address: string; d
   return { chain, tower: { address: c.actors.watchtower.account.address, dsaPublicKey: bytesToHex(c.actors.watchtower.dsa.publicKey) } };
 }
 
-let source: { chain: Chain; tower?: { address: string; dsaPublicKey: string } } | undefined;
+type Tower = { address: string; dsaPublicKey: string };
+class Misconfigured extends Error {}
+
+/** The watchtower whose verdicts count: WATCHTOWER_ADDRESS + WATCHTOWER_DSA_PUBKEY, or state/. Never guessed. */
+function towerConfig(): Tower {
+  const { WATCHTOWER_ADDRESS: a, WATCHTOWER_DSA_PUBKEY: k } = process.env;
+  if (!!a !== !!k) throw new Misconfigured("set both WATCHTOWER_ADDRESS and WATCHTOWER_DSA_PUBKEY, or neither");
+  const fromEnv = a && k ? { address: a, dsaPublicKey: k.toLowerCase() } : undefined;
+  let fromState: Tower | undefined;
+  try {
+    fromState = { address: loadAccount("watchtower").address, dsaPublicKey: bytesToHex(dsaKeypairFromSeed(seeds("watchtower").dsa).publicKey) };
+  } catch { fromState = undefined; }
+  if (fromEnv && fromState && (fromEnv.address !== fromState.address || fromEnv.dsaPublicKey !== fromState.dsaPublicKey)) {
+    throw new Misconfigured("WATCHTOWER_* and state/accounts/watchtower disagree");
+  }
+  const t = fromEnv ?? fromState;
+  if (!t) throw new Misconfigured("no watchtower configured: set WATCHTOWER_ADDRESS and WATCHTOWER_DSA_PUBKEY (or run with state/)");
+  return t;
+}
+
+let source: { chain: Chain; tower: Tower } | undefined;
 async function sourceChain() {
   if (source) return source;
-  if (live) source = await liveMarket();
-  else {
-    const chain = openChain();
-    let tower: { address: string; dsaPublicKey: string } | undefined;
-    try {
-      tower = { address: loadAccount("watchtower").address, dsaPublicKey: bytesToHex(dsaKeypairFromSeed(seeds("watchtower").dsa).publicKey) };
-    } catch { tower = undefined; }
-    if (process.env.WATCHTOWER_ADDRESS && process.env.WATCHTOWER_DSA_PUBKEY) tower = { address: process.env.WATCHTOWER_ADDRESS, dsaPublicKey: process.env.WATCHTOWER_DSA_PUBKEY };
-    source = { chain, tower };
-  }
+  source = live ? await liveMarket() : { chain: openChain(), tower: towerConfig() };
   return source;
 }
 
@@ -59,7 +70,7 @@ async function model(): Promise<ReadModel> {
   if (cache && Date.now() - cache.at < 15_000) return cache.model;
   const { chain, tower } = await sourceChain();
   const m = await buildReadModel({
-    rollupId: chain.rollupId, entries: await chain.inbox(), batches: await chain.batches(), watchtower: tower,
+    rollupId: chain.rollupId, chainId: chain.chainId, entries: await chain.inbox(), batches: await chain.batches(), watchtower: tower,
     txIndex: loadState<Record<string, string>>(`txindex-${chain.rollupId}`, {}),
   });
   cache = { at: Date.now(), model: m };
@@ -93,6 +104,7 @@ const server = http.createServer(async (req, res) => {
     }
     send(404, { error: "not found" });
   } catch (e) {
+    if (e instanceof Misconfigured) return send(503, { error: `misconfigured: ${e.message}` });
     send(500, { error: (e as Error).message });
   }
 });

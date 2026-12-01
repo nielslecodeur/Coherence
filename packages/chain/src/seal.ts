@@ -1,6 +1,6 @@
 // Sealed envelopes (ML-KEM-1024, RDK QoreSeal format) for circuits, traps and results.
-// Plaintext = gzip(JSON): a Lazy Q result is ~120 KB of JSON, ~20 KB gzipped, and a
-// rollup post is at most 128 KB. CompressionStream exists in Node 18+ and every browser.
+// Plaintext = gzip(JSON): a Lazy Q result is ~120 KB of JSON, ~20 KB gzipped. Opening
+// inflates at most MAX_JSON_BYTES. CompressionStream exists in Node 18+ and every browser.
 import { kemKeypairFromSeed, sealEnvelope, openEnvelope } from "@qorechain/rdk";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 
@@ -21,13 +21,37 @@ export function kemKeyFromSeed(seed: Uint8Array | string): { publicKey: Uint8Arr
   return kemKeypairFromSeed(seed);
 }
 
-async function pipe(data: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
-  const out = new Response(new Blob([data as BlobPart]).stream().pipeThrough(stream));
-  return new Uint8Array(await out.arrayBuffer());
+/**
+ * Largest JSON a reader inflates: a Coherence post (reassembled from chunks) or a sealed
+ * plaintext. 1 MiB, about 8x the largest real one (a Lazy Q's sealed counts, ~121 KB;
+ * its job.result post is ~58 KB). Anything bigger is refused while decompressing.
+ */
+export const MAX_JSON_BYTES = 1 << 20;
+
+export async function gzip(d: Uint8Array): Promise<Uint8Array> {
+  return new Uint8Array(await new Response(new Blob([d as BlobPart]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
 }
 
-export const gzip = (d: Uint8Array) => pipe(d, new CompressionStream("gzip"));
-export const gunzip = (d: Uint8Array) => pipe(d, new DecompressionStream("gzip"));
+/** Inflate gzip, aborting as soon as the output passes `maxBytes` (a gzip bomb never gets allocated). */
+export async function gunzip(d: Uint8Array, maxBytes = MAX_JSON_BYTES): Promise<Uint8Array> {
+  const reader = new Blob([d as BlobPart]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      throw new Error(`gzip output over the ${maxBytes}-byte limit`);
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(total);
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
 
 /** sealEnvelope(gzip(JSON.stringify(value))) to every recipient, as hex. Public rollup: epoch 0. */
 export async function sealJson(value: unknown, w: Where & { recipients: Recipient[] }): Promise<string> {
