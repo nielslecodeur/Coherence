@@ -161,6 +161,13 @@ The Lab then shows **Play the lab. Send a real job.** Choose Honest Q, Lazy Q, o
 | `quantum` | Qiskit: disguised trap circuits, Honest Q / Lazy Q providers, IBM runner |
 | `docs` | [Threat model](docs/threat-model.md), [proof](docs/PROOF.md), [contracts](docs/interfaces.md), [decisions](docs/decisions.md), [demo script](docs/demo-flow.md), [DX notes](docs/dx-notes.md) |
 
+## Security
+
+- **Two audits, every finding fixed with a hostile test written first** (it fails before the fix, for the stated reason): [#7](https://github.com/nielslecodeur/Coherence/issues/7), for example malformed counts that inflated a score, a gzip bomb, an unauthenticated verdict, and a forged escrow display; and [#27](https://github.com/nielslecodeur/Coherence/issues/27), for example a malformed post that took the read model down, an unchecked reveal, a foreign escrow account, and bps rounding.
+- `/security-review` over the whole repository: no high or medium finding. No secret in the repository or its history (keys live in the git-ignored `state/`).
+- **Fail closed:** the API refuses to serve without a configured watchtower key (503). Malformed public posts are dropped, never trusted. The live lab listens on 127.0.0.1 only, needs a token, refuses pages not opened on localhost, and has a job budget.
+- Threats T1 to T22 and their defences: [`docs/threat-model.md`](docs/threat-model.md).
+
 ## Limits (what we do not claim)
 
 1. The provider sees the circuits it runs. ML-KEM protects them from everyone else, today and after Q-Day.
@@ -170,6 +177,13 @@ The Lab then shows **Play the lab. Send a real job.** Choose Honest Q, Lazy Q, o
 5. Honest Q runs on a noise model of an IBM Heron processor, not on hardware.
 
 Details in [`docs/threat-model.md`](docs/threat-model.md). How AI was used: [`AI_USAGE.md`](AI_USAGE.md).
+
+## What's next
+
+- **A STARK proof of the verdict**: prove "these signed results pass the committed traps" without revealing the traps, so the watchtower no longer has to be trusted. It has to be a STARK (hash-based): the usual SNARKs rest on elliptic curves, which a quantum computer breaks.
+- **Real quantum hardware**: the IBM runner exists (`quantum/coherence_q/ibm.py`); queue times kept it out of the demo.
+- **Provider-side escrow check**: the watchtower attests each job's escrow account before the provider bonds.
+- **A hosted live lab** with dedicated, capped accounts, and a Content-Security-Policy on the site.
 
 ## License
 

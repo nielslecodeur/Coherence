@@ -2,6 +2,8 @@
 
 > Brouillon du 1er déc. 2026, 00:00 Paris. Fixe le périmètre : ce qui n'est pas dans ce parcours n'est pas construit.
 > Les choix d'architecture (étape 6) sont listés à la fin : c'est Noé qui tranche.
+>
+> **Vérifié le 1er déc. au soir contre ce qui tourne vraiment** (Claude pour Niels) : chiffres remplacés par ceux mesurés sur `qorechain-diana`, scène du vrai job IBM marquée coupée. Ajouts depuis ce brouillon, à montrer : le **lab live** (un vrai job envoyé depuis la page Lab, dont un « essaie de tricher » condamné), la **simulation dans le navigateur** (PR #30) et le contrat **`VerdictRegistry`** (badge « Verified on the EVM »). Le script vidéo à jour suit.
 
 ## Le pitch
 
@@ -19,42 +21,42 @@
 
 **Ce que Coherence fait :**
 1. **Scellé** : le circuit part chiffré en ML-KEM-1024 vers la clé du fournisseur enregistrée sur QoreChain. Le public et les récolteurs ne voient qu'un chiffré.
-2. **Payé seulement si c'est vrai** : le client engage à l'avance, dans l'inbox du rollup, le hash de ses pièges (Bernstein-Vazirani, compilés au hasard pour ressembler aux vrais). Le fournisseur renvoie des résultats signés ML-DSA-87. La watchtower compte les bonnes réponses sur les pièges : honnête → payé, tricheur → caution au client.
+2. **Payé seulement si c'est vrai** : le client engage à l'avance, dans l'inbox du rollup, le hash de ses pièges (Bernstein-Vazirani, déguisés pour ressembler aux vrais : permutation aléatoire des qubits, paires de portes qui s'annulent). Le fournisseur renvoie des résultats signés ML-DSA-87. La watchtower compte les bonnes réponses sur les pièges : honnête → payé, tricheur → caution au client.
 3. **Réglé sur QoreChain** : paiements, cautions et verdicts sont des lots signés ML-DSA-87 d'un rollup qledger-v1 ; chacun retire sur QoreChain avec une preuve de Merkle et un reçu de règlement que n'importe qui vérifie.
 4. **Rejouable par tous** : une fois le job fini, les pièges sont révélés ; n'importe qui relance le comptage et retrouve le verdict.
 
-**Le chiffre qui parle (mesuré, spike S7) :** sur un piège de 12 qubits, un fournisseur honnête réussit **79 %** des tirs même avec le bruit d'un vrai processeur IBM ; un tricheur qui renvoie du hasard, **0,1 %**.
+**Le chiffre qui parle (mesuré sur diana) :** sur un piège de 12 qubits, un fournisseur honnête réussit **environ 80 %** des tirs même avec le bruit d'un processeur IBM (682, 844 et 784 sur 1 000) ; un tricheur qui renvoie du hasard, **0 à 1 sur 1 000** (le hasard pur tombe juste 1 fois sur 4 096). Seuil : 30 % sur chaque piège.
 
 **Ce qu'on ne prétend pas (dit dans le README et en Q&A) :**
 - le fournisseur voit les circuits (il doit les exécuter) : ML-KEM protège contre tous les autres ; les pièges sont déguisés par compilation aléatoire, ce qui rend la tricherie ciblée difficile, pas impossible ;
 - les grands circuits ne sont vérifiés que statistiquement, par les pièges ;
-- le verdict sur les pièges est rendu par la watchtower (voir décision D1) ; seule la fraude sur les soldes est sanctionnée par la chaîne elle-même.
+- le verdict sur les pièges est rendu par la watchtower (voir décision D1) ; seule la fraude sur les soldes est sanctionnée par la chaîne elle-même. Le contrat `VerdictRegistry` refuse en plus, sur l'EVM, un verdict non signé ou que ses propres chiffres ne justifient pas, mais il ne déplace pas le séquestre.
 
 ## Le parcours de démo (vidéo de 3 min)
 
 **Distribution :**
 - **Lab** (client) : le labo, page web « Lab ».
-- **Honest Q** : fournisseur honnête (simulateur bruité `FakeTorino` ; le résultat d'un vrai job `ibm_kingston` en bonus si S8 aboutit).
+- **Honest Q** : fournisseur honnête (simulateur bruité `FakeTorino` ; le vrai job IBM a été coupé, file d'attente imprévisible).
 - **Lazy Q** : fournisseur tricheur, renvoie des bits au hasard.
 - **Watchtower** : vérifie les pièges et les lots.
 - **Écran de droite** : l'explorateur QoreChain (dashboard.qorechain.io), toujours visible.
 
-**Moment « wow » :** le compteur des pièges de Lazy Q s'arrête à **0,1 %** sous la barre des 30 %, le paiement est refusé et sa caution part chez le client, visible sur l'explorateur ; puis on clique « Re-check » et le navigateur refait le comptage tout seul.
+**Moment « wow » :** le compteur des pièges de Lazy Q s'arrête à **0 ou 1 bonne réponse sur 1 000**, loin sous la barre des 30 %, le paiement est refusé et sa caution part chez le client, visible sur l'explorateur ; puis on clique « Re-check » et le navigateur refait le comptage tout seul.
 
 | Temps | Qui / écran | Action | Ce que ça montre (critère de la grille) |
 |---|---|---|---|
 | 0:00-0:15 | Titre | « You can't check a quantum computer's answer. Until now. » | Accroche |
 | 0:15-0:35 | Lab | Le labo choisit Honest Q ; son circuit part **scellé** ; sur l'explorateur on ne voit qu'un chiffré ML-KEM et l'engagement des pièges | ML-KEM (PQ 20 %), inbox on-chain (tech 25 %) |
-| 0:35-1:05 | Honest Q | Le job tourne (simulateur bruité ; plan de coupe sur le vrai job IBM si disponible) ; résultat signé ML-DSA-87 ; la watchtower compte : pièges **79 %** ✅ ; paiement libéré dans le lot suivant | Ça marche (25 %), ML-DSA |
-| 1:05-1:45 | Lazy Q | Même job envoyé à Lazy Q, qui renvoie du hasard. Pièges **0,1 %** ❌ → verdict signé, paiement refusé, **caution de Lazy Q versée au labo** | **Moment wow** |
-| 1:45-2:05 | Navigateur | « Re-check » : pièges révélés, le navigateur refait le comptage et retrouve 0,1 % ; puis le reçu de règlement vérifié (un chiffre changé → NOT VALID) | Rejouable par tous, reçu (exigence) |
+| 0:35-1:05 | Honest Q | Le job tourne (simulateur bruité) ; résultat signé ML-DSA-87 ; la watchtower compte : pièges **682 / 844 / 784** ✅ ; paiement libéré dans le lot suivant | Ça marche (25 %), ML-DSA |
+| 1:05-1:45 | Lazy Q | Même job envoyé à Lazy Q, qui renvoie du hasard. Pièges **0 / 0 / 1** ❌ → verdict signé, paiement refusé, **caution de Lazy Q versée au labo** | **Moment wow** |
+| 1:45-2:05 | Navigateur | « Re-check » : pièges révélés, le navigateur refait le comptage et retrouve 0 / 0 / 1 ; puis le reçu de règlement vérifié (un chiffre changé → NOT VALID) | Rejouable par tous, reçu (exigence) |
 | 2:05-2:30 | Watchtower | L'opérateur du rollup publie un lot qui détourne le paiement : la watchtower rejoue l'inbox, prouve la fraude, **la chaîne rejette le lot et slashe le bond** | Watchtower + fraude imposée par la chaîne |
 | 2:30-2:45 | Honest Q | Après la fenêtre (coupe d'1 h), Honest Q **retire ses gains sur QoreChain** avec la preuve de Merkle ; un 2e retrait identique est refusé | Retrait (exigence) |
 | 2:45-3:00 | Fin | Le modèle de menaces en une ligne, tagline, lien du repo et de la page de vérification | Clarté (15 %) |
 
 ## Avant d'enregistrer
 1. Les lots de chaque scène sont **finalisés à l'avance** (fenêtre d'1 h) : on filme le retrait sur un lot soumis au moins 1 h plus tôt.
-2. Le vrai job IBM est lancé le 1er déc. au matin ; s'il n'est pas revenu le 2 déc. à 12:00, la scène 0:35 se fait sur le simulateur seul.
+2. ~~Le vrai job IBM~~ : coupé, la scène 0:35 se fait sur le simulateur bruité, dit tel quel.
 3. Comptes de démo approvisionnés, explorateur ouvert sur le rollup, notifications coupées.
 4. Les noms affichés sont neutres et fictifs (Lab, Honest Q, Lazy Q), jamais de vrais labos ni de vrais fournisseurs.
 
