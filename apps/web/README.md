@@ -91,3 +91,18 @@ Trap meters are dots, the shots.
 Source: X only serves the art at 1290×720. `src/assets/monolith.jpg` (2752×1536) is a Gemini upscale of it, and `landscape.jpg` is a Gemini version without the machine, aligned pixel for pixel. Noé made both. Gemini redrew some fine details, so the credit says "upscaled with Gemini". Its sky is lighter than the page's (`#4f7ea5`), so the top 30% of the image fades into the deeper page sky, like a zenith.
 
 The cover `docs/cover.png` (source `docs/cover.html`) uses the same art.
+
+## Public site (GitHub Pages)
+
+**https://nielslecodeur.github.io/Coherence/**: the web app in diana mode, reading `public/snapshot.json`, a recorded copy of the Diana read model. There is no server and no key.
+
+The workflow `.github/workflows/pages.yml` runs on every push to `main`:
+1. It refreshes the snapshot from the chain with `node scripts/snapshot-diana.mjs`. This is read-only, and uses the public watchtower config in `docs/diana/watchtower.json`. If the testnet is unreachable, it keeps the committed snapshot.
+2. It runs the web tests. They gate the deploy: the snapshot must hold real hashes, and every judged job must re-check.
+3. It builds with `VITE_QORE_MODE=diana VITE_QORE_SOURCE=snapshot` and deploys.
+
+Receipt verification, the EVM badge and the Re-check still run live in the visitor's browser against qorechain-diana.
+
+The Lab live (sending a real job) is **not** on the public site: it signs with the team's keys and stays a local demo.
+
+One-time setting: Settings > Pages > Source: **GitHub Actions**.
