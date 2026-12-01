@@ -56,6 +56,7 @@ export function mountLayout(root: HTMLElement, mode: DataMode): Layout {
       h("p", { className: "footer-tech" },
         "QoreChain · qledger-v1 · ML-KEM-1024 · ML-DSA · Art: ",
         h("a", { text: "Krzysztof Deptula", attrs: { href: "https://x.com/deptulaaa/status/2095518773985874223", target: "_blank", rel: "noopener noreferrer" } }),
+        " (upscaled with Gemini)",
       ),
     ),
   );

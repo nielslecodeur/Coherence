@@ -125,11 +125,11 @@ body {
   top: max(45vh, calc(100vh - 0.56 * max(100vw, 150vh) + 6vh));
   left: 50%;
   width: max(100vw, 150vh);
-  aspect-ratio: 2580 / 1440;
+  aspect-ratio: 2752 / 1536;
   transform: translate(-50%, calc(var(--stage-progress) * 10vh)) scale(calc(1 + var(--stage-progress) * 0.05));
   transform-origin: 50% 30%;
-  -webkit-mask-image: linear-gradient(180deg, var(--color-transparent) 0%, var(--paper-ink) 16%);
-  mask-image: linear-gradient(180deg, var(--color-transparent) 0%, var(--paper-ink) 16%);
+  -webkit-mask-image: linear-gradient(180deg, var(--color-transparent) 0%, var(--paper-ink) 30%);
+  mask-image: linear-gradient(180deg, var(--color-transparent) 0%, var(--paper-ink) 30%);
 }
 
 .monolith-media {
@@ -141,10 +141,10 @@ body {
 /* Exactly over the painted CRT screen (measured on the frame). */
 .monolith-screen {
   position: absolute;
-  top: 22.4%;
+  top: 22.5%;
   left: 47.1%;
-  width: 22.2%;
-  height: 27.6%;
+  width: 22.3%;
+  height: 28.2%;
   display: grid;
   place-items: center;
   border-radius: 9% / 14%;

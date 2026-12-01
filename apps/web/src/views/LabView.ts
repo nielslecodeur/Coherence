@@ -79,7 +79,7 @@ export async function LabView(data: DataSource): Promise<HTMLElement> {
       h("p", { className: "monolith-credit" },
         "The sealed machine: you can’t look inside, so Coherence re-counts its hidden traps. Art: ",
         h("a", { text: "Krzysztof Deptula", attrs: { href: "https://x.com/deptulaaa/status/2095518773985874223", target: "_blank", rel: "noopener noreferrer" } }),
-        ", used with permission.",
+        ", used with permission (upscaled with Gemini).",
       ),
     ),
     h("section", { className: "hero lab-run-section" },
