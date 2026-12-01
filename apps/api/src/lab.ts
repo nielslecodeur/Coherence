@@ -9,7 +9,7 @@
 //   lazy-q    Lazy Q returns random bits
 //   cheat     "Try to cheat": Lazy Q runs only the 3 circuits the visitor picks and invents the rest.
 //             It is paid only if those 3 are exactly the hidden traps (1 chance in 56).
-import { randomBytes } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { TxRef } from "@coherence/chain";
 import type { Coherence, ProviderId, Quantum } from "./coherence.ts";
 
@@ -50,6 +50,21 @@ export interface LabRun {
   error?: string;
 }
 
+/**
+ * Who may send a live job: a request from this machine (loopback), with the token, and, when a browser
+ * sent it, from a page opened on localhost. The web's dev server listens on the network and proxies
+ * /api from localhost, so the loopback check alone would let a browser on the same Wi-Fi through;
+ * its page origin (the LAN address) is what gives it away.
+ */
+export function labRequestAllowed(req: { remoteAddress?: string; origin?: string; token?: string | string[] }, expected: string): { ok: boolean; why?: string } {
+  if (!["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.remoteAddress ?? "")) return { ok: false, why: "not from this machine" };
+  if (req.origin !== undefined && !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/.test(req.origin)) return { ok: false, why: "page not opened on localhost" };
+  const a = Buffer.from(typeof req.token === "string" ? req.token : "");
+  const b = Buffer.from(expected);
+  if (expected.length < 16 || a.length !== b.length || !timingSafeEqual(a, b)) return { ok: false, why: "token" };
+  return { ok: true };
+}
+
 export class LabBusy extends Error {}
 export class LabLimit extends Error {}
 export class LabBadRequest extends Error {}
@@ -84,7 +99,12 @@ export interface LabOptions {
   /** A Coherence wired to the chain, for this run's quantum backend. */
   open: (quantum: Quantum) => Promise<Coherence>;
   quantum: Quantum;
+  /** Jobs allowed in total, across restarts (with `used` and `persist`). */
   maxJobs: number;
+  /** Jobs already used (from a previous run of the server). */
+  used?: number;
+  /** Store the new count after each job starts. */
+  persist?: (used: number) => void;
   /** Submit a batch after the job (needs the operator's bond). */
   batch?: boolean;
   /** Called with every step (logs, tx index...). */
@@ -94,11 +114,12 @@ export interface LabOptions {
 export class Lab {
   private runs = new Map<string, LabRun>();
   private busy = false;
-  private started = 0;
+  private started: number;
   readonly opts: LabOptions;
 
   constructor(opts: LabOptions) {
     this.opts = opts;
+    this.started = opts.used ?? 0;
   }
 
   status() {
@@ -115,6 +136,7 @@ export class Lab {
     if (this.started >= this.opts.maxJobs) throw new LabLimit(`the live lab is capped at ${this.opts.maxJobs} jobs`);
     this.busy = true;
     this.started++;
+    this.opts.persist?.(this.started);
     const run: LabRun = {
       runId: randomBytes(8).toString("hex"), mode: req.mode, provider: req.mode === "honest-q" ? "honest-q" : "lazy-q",
       execute: req.execute, status: "running", startedAt: new Date().toISOString(), steps: [],

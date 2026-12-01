@@ -2,7 +2,8 @@
 // An attacker shares the inbox with everyone; each case lets it post at the worst moment.
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { MockChain, fixtureSeed, encodePost, readPosts, sealJson, kemKeyFromSeed, dsaKeypairFromSeed, signDsa } from "@coherence/chain";
+import { MockChain, fixtureSeed, encodePost, readPosts, sealJson, kemKeyFromSeed, dsaKeypairFromSeed, signDsa, openJobPosts, answerJob, newJobId } from "@coherence/chain";
+import { DEFAULT_PARAMS } from "@coherence/types";
 import type { Account } from "@coherence/chain";
 import { resultMessage } from "@coherence/verdict";
 import { bytesToHex } from "@noble/hashes/utils.js";
@@ -141,5 +142,26 @@ describe("judgeFromInbox binds every post to its role (finding 5)", () => {
     const r = await m.c.runJob("honest-q");
     expect(r.judgement.reason).toBe("ok"); // with the forged key the genuine signature would fail: "signature" slash
     expect(r.judgement.verdict.settlement).toBe("pay");
+  });
+});
+
+describe("audit #8 F6: the escrow account must be the job's own", () => {
+  it("a lab that announces its own account as the escrow (to keep the provider's bond): the watchtower refuses to judge", async () => {
+    const m = await market();
+    const { lab, watchtower } = m.c.actors;
+    const prov = m.c.actors["lazy-q"];
+    const recipient = (a: typeof lab) => ({ member: a.account.address, encapsulationKey: kemKeyFromSeed(a.kemSeed).publicKey });
+    const jobId = newJobId();
+    const { open, traps } = await openJobPosts({
+      ...m.c.env, jobId, labAddress: lab.account.address, providerId: "lazy-q", escrowAccount: bytesToHex(lab.l2.accountId),
+      priceUqor: "4000000", bondUqor: "5000000", params: DEFAULT_PARAMS, circuits: lazyRun.circuits, traps: lazyRun.traps,
+      provider: recipient(prov), watchtower: recipient(watchtower),
+    });
+    await m.say(open, lab.account);
+    await m.say(traps, lab.account);
+    const result = await answerJob({ ...m.c.env, open, providerId: "lazy-q", providerAddress: prov.account.address, providerKem: prov.kemSeed, dsa: prov.dsa,
+      run: async () => ({ counts: lazyRun.counts, backend: "x" }), recipients: [recipient(lab), recipient(watchtower)] });
+    await m.say(result.post, prov.account);
+    await expect(m.c.judgeFromInbox(jobId)).rejects.toThrow(/escrow/);
   });
 });

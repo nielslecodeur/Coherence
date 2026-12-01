@@ -224,6 +224,11 @@ export class Coherence {
       return xs[0].post as T;
     };
     const open = only<JobOpenPost>("job.open", (x) => x.post.type === "job.open" && x.poster === x.post.labAddress);
+    // audit #8 F6: the escrow must be this job's own account (derived from the watchtower's seed and
+    // the job id). Otherwise a lab could announce its own account and keep the provider's bond.
+    if (open.escrowAccount !== bytesToHex(this.escrowOf(open.jobId).accountId)) {
+      throw new Error(`job ${jobId}: escrow account ${String(open.escrowAccount).slice(0, 16)}… does not belong to this job, refusing to judge`);
+    }
     const reg = (await this.providers()).get(open.providerId);
     if (!reg) throw new Error(`unknown provider ${open.providerId}`);
     const traps = only<JobTrapsPost>("job.traps", (x) => x.poster === open.labAddress);
