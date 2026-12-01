@@ -45,3 +45,18 @@ The chain, key, signature, and transaction security review remains a separate pr
 
 **Verification (Dev A, 1 December 2026, clean clone of the audit branch):** `pnpm install --frozen-lockfile` from an empty store; typecheck passed; tests: verdict 28, chain 43, api 31 (33 with the diana-prep branch), web 47; web production build; `uv run pytest` 5 passed; `node apps/api/src/cli.ts demo` with real Qiskit (Honest Q ~80 % on the traps, paid; Lazy Q 0 %, slashed; withdrawal paid once; tampered batch challenged and rejected).
 
+
+## Dev B follow-up: audit #7 items 7-11 (Noé)
+
+**Agent:** Claude Code (`claude-opus-5-5`), in Noé's hackathon session, on `apps/web` only (branch `dev-b/audit-web`, PR #13).
+
+**Human decision (Noé):** asked for the PR to be merged and every point addressed to Dev B to be done. The Lab question that the audit left to Noé was settled with the audit's safe default, read-only (D6 in `docs/decisions.md`), so that Noé can still reverse it.
+
+**What the agent did:**
+- First ran a spike to check that the RDK's `verifySettlementReceipt` works in **chain** mode against the public testnet API, and that this API allows calls from a browser (CORS). Then wired it into the receipt page. In a real browser, the batch 1 receipt is VALID with 6/6 checks, the same receipt with its state root altered is NOT VALID, and the rejected batch 2 has no receipt and is shown as unverified.
+- Mock mode now serves the API's own fixtures, with a parity test that starts the API. The settlement timeline and the paid/slashed wording follow the batch's finality. Added the `/api` dev proxy, the read-only Lab with wording that depends on the mode, and the `malformed` Re-check fix. Each part has unit tests, plus one live Diana test (`COHERENCE_LIVE_DIANA=1`).
+- Made the cover image (`docs/cover.png`) from the measured Diana results.
+
+**What it did not do:** sign or send any transaction, merge PR #13 (blocked by the session's permissions; a human merges), fill in the project page or submit.
+
+**Verification (1 December 2026):** tests verdict 28, chain 43, api 33, web 76 (+1 live); web typecheck and production build pass; browser checks with agent-browser, on desktop and at 390 px, in mock mode and in API mode.
