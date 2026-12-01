@@ -4,6 +4,7 @@ import { routeHref } from "../router";
 import { formatBps } from "../lib/format";
 import { trapTotals } from "../components/TrapMeterList";
 import { monolithStage } from "../components/MonolithStage";
+import { labLivePanel } from "../components/LabLivePanel";
 
 export async function LabView(data: DataSource): Promise<HTMLElement> {
   const jobs = await data.getJobs();
@@ -102,6 +103,8 @@ export async function LabView(data: DataSource): Promise<HTMLElement> {
         h("div", { className: "lab-window-body" }, form),
       ),
     ),
+    // Lab live: only against the local API (never on the public static snapshot site).
+    diana && import.meta.env.VITE_QORE_SOURCE !== "snapshot" ? labLivePanel() : null,
     h("section", { className: "proof-strip", attrs: { "aria-label": "Measured demo parameters" } },
       h("div", { className: "proof-stat" }, h("strong", { text: formatBps(honestTotals.rateBps) }), h("span", { text: "Honest Q aggregate trap accuracy" })),
       h("div", { className: "proof-stat" }, h("strong", { text: `${lazyTotals.hits.toLocaleString("en-US")} / ${lazyTotals.shots.toLocaleString("en-US")}` }), h("span", { text: "Lazy Q correct hidden-trap shots" })),
