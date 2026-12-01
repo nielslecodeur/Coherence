@@ -171,10 +171,6 @@ The Lab then shows **Play the lab. Send a real job.** Choose Honest Q, Lazy Q, o
 
 Details in [`docs/threat-model.md`](docs/threat-model.md). How AI was used: [`AI_USAGE.md`](AI_USAGE.md).
 
-## Credits
-
-The art (the sealed machine and its landscape) is by **Krzysztof Deptula** ([@deptulaaa](https://x.com/deptulaaa/status/2095518773985874223)), used with his permission. The site uses versions of it upscaled with Gemini.
-
 ## License
 
-MIT, for the code. The art above belongs to its author.
+MIT
