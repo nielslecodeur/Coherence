@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import type { JobStatus } from "@coherence/types";
+import { jobHeaderCopy, verdictCopy, type JobCopyState } from "../src/lib/jobCopy";
+
+function state(status: JobStatus, pass?: boolean, settled = false): JobCopyState {
+  return {
+    status,
+    verdict: pass === undefined ? undefined : { pass },
+    settlementBatch: settled ? {} : undefined,
+  };
+}
+
+describe("verdict copy", () => {
+  it("orders a verified payment without claiming it was already released", () => {
+    const copy = verdictCopy(state("verified", true), "Honest Q", "30 QOR");
+    expect(copy.title).toBe("Work verified. Payment ordered.");
+    expect(copy.detail).toContain("to be released");
+    expect(copy.detail).toContain("not yet included in a settlement batch");
+  });
+
+  it("reports a settled payment in the past", () => {
+    const copy = verdictCopy(state("final", true, true), "Honest Q", "30 QOR");
+    expect(copy.title).toBe("Work verified. Provider paid.");
+    expect(copy.detail).toContain("released to the provider");
+  });
+
+  it("orders a slash with the actual provider name before settlement", () => {
+    const copy = verdictCopy(state("verified", false), "Other Q", "30 QOR");
+    expect(copy.title).toBe("Payment refused. Bond slash ordered.");
+    expect(copy.detail).toContain("Other Q");
+    expect(copy.detail).not.toContain("Lazy Q");
+    expect(copy.detail).not.toContain("slashed bond");
+    expect(copy.detail).toContain("not yet included in a settlement batch");
+  });
+
+  it("reports the actual provider after a settled slash", () => {
+    const copy = verdictCopy(state("final", false, true), "Other Q", "30 QOR");
+    expect(copy.title).toBe("Payment refused. Bond slashed.");
+    expect(copy.detail).toContain("Other Q’s slashed bond");
+  });
+});
+
+describe("job header copy", () => {
+  it("does not describe an open job as answered", () => {
+    const copy = jobHeaderCopy(state("open"), "Other Q");
+    expect(copy.title).toBe("Other Q job is open.");
+    expect(copy.lede).toContain("has not returned results");
+  });
+
+  it("does not describe a running job as answered", () => {
+    const copy = jobHeaderCopy(state("running"), "Other Q");
+    expect(copy.title).toBe("Other Q is running the job.");
+    expect(copy.lede).toContain("Results and the watchtower verdict are still pending");
+  });
+
+  it("keeps the answered copy only for an answered job", () => {
+    const copy = jobHeaderCopy(state("answered"), "Other Q");
+    expect(copy.title).toBe("Other Q has answered.");
+    expect(copy.lede).toContain("committed to its results");
+  });
+
+  it("orders payment without claiming settlement for a verified job", () => {
+    const copy = jobHeaderCopy(state("verified", true), "Honest Q");
+    expect(copy.lede).toContain("orders the release");
+    expect(copy.lede).toContain("settlement is still pending");
+    expect(copy.lede).not.toContain("releases the escrowed");
+  });
+});

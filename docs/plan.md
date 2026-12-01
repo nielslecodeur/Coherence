@@ -4,12 +4,12 @@ Build Before Q-Day (QoreChain Developer Fest), track Protocol Builders. Deadline
 
 ## Avant de coder (team-rules §0)
 - [x] Idée choisie : **Coherence** (30/11)
-- [~] Pitch en une phrase + parcours de démo : brouillon dans `demo-flow.md`, à valider
+- [x] Pitch en une phrase + parcours de démo : validés par Noé et Niels (1er déc.)
 - [ ] Don de ~12 010 QOR de testnet reçu (stake 10 000 + slot 1 000 + bond 1 000)
 - [x] Contrats v1 (`interfaces.md`, `packages/types`) + verdict testé (`packages/verdict`, 17 tests) + circuits Qiskit (`quantum/`, 3 tests)
 - [ ] Faux client chaîne (mock) : première tâche de Dev A
 - [x] Découpage Dev A (Niels, technique) / Dev B (Noé, web) + propriété des fichiers (`team-rules.md` §1-2)
-- [ ] Chacun dessine le parcours de démo sans écran
+- [x] Chacun dessine le parcours de démo sans écran (validé par Noé et Niels, 1er déc.)
 
 ## Équipe
 | Qui | Focus |
@@ -19,6 +19,10 @@ Build Before Q-Day (QoreChain Developer Fest), track Protocol Builders. Deadline
 
 ## Fiches de passage de relais
 ### Dev A
+### Dev B
+- **Marche :** les 5 routes mock, les filtres, le vrai Re-check Honest/Lazy et le rejet d’une preuve falsifiée ; reçus explicitement non vérifiés en mock ; desktop + 320/390 px ; 47 tests web et build production verts.
+- **Reste :** basculer `VITE_QORE_MODE=diana` quand A6 expose l’API, puis brancher le vérificateur RDK de Dev A pour un reçu réel ; aucune transaction Diana n’a été envoyée par le web.
+- **Lancer :** `pnpm --filter @coherence/web dev` depuis la racine ; contrats et parcours dans `apps/web/README.md`, branche `dev-b/web-app`.
 - **1er déc. ~02:00 (Claude pour Niels) — ce qui marche :** A1 à A7 faits en mock, PR #1 → #5 empilées (à fusionner dans l'ordre). Parcours complet avec le vrai Qiskit : `node apps/api/src/cli.ts demo` (Honest Q payé ~80 %, Lazy Q slashé ~0 %, retrait payé une fois, lot frauduleux contesté et rejeté). API : `node apps/api/src/server.ts` (fixtures), `COHERENCE_LIVE=1` (marché mock en direct), `QORE_MODE=diana QORE_ROLLUP_ID=…` (testnet). Tests : `pnpm test` (17 + 32 + 5), `cd quantum && uv run pytest` (5).
 - **Ce qui reste :** passer sur diana dès que les comptes sont financés (`node scripts/init-accounts.mjs` les a créés, `state/` ignoré par git) : opérateur `qor1squzlp02cwnkcerh7t3m94exgqas6mg5rln7ez` (~12 010 QOR), watchtower `qor17t0tyk2yn8347c9ynqx9y2dm0u6zlntusccaey`, lab `qor18pelrap7j9upqnsg6p44k3nm435aspyxyvvean`, honest-q `qor12q56rj4z4lr863m5armnu33kwahaj3uzdsyrd6`, lazy-q `qor109t0962pumw4usxh3ym7w9llzgyp8q4uhe9zan` (~30 QOR chacun). Puis les commandes de `docs/PROOF.md` (le journal se remplit tout seul). Bonus : job IBM (`QISKIT_IBM_TOKEN` puis `uv run python -m coherence_q.ibm submit runs/ibm.json`, à lancer tôt) ; `VerdictRegistry` EVM non commencé (premier coupé).
 - **Attention contrat :** une entrée d'inbox fait au plus **6 Kio** (pas 128 Ko) ; les gros posts sont découpés (`readPosts`). Détails dans `interfaces.md`.
