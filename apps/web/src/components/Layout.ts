@@ -1,6 +1,7 @@
 import type { DataMode } from "../data";
 import type { Route } from "../router";
 import { h, link } from "../lib/dom";
+import landscape from "../assets/landscape.jpg";
 
 const NAV_ITEMS = [
   { name: "lab", label: "Lab", href: "#/lab" },
@@ -53,11 +54,22 @@ export function mountLayout(root: HTMLElement, mode: DataMode): Layout {
         h("span", { className: "footer-mark", text: "C", attrs: { "aria-hidden": "true" } }),
         "Evidence over promises.",
       ),
-      h("p", { className: "footer-tech", text: "QoreChain · qledger-v1 · ML-KEM-1024 · ML-DSA" }),
+      h("p", { className: "footer-tech" },
+        "QoreChain · qledger-v1 · ML-KEM-1024 · ML-DSA · Art: ",
+        h("a", { text: "Krzysztof Deptula", attrs: { href: "https://x.com/deptulaaa/status/2095518773985874223", target: "_blank", rel: "noopener noreferrer" } }),
+        " (upscaled with Gemini)",
+      ),
     ),
   );
 
-  root.replaceChildren(header, main, footer);
+  // The painting is the site's backdrop (the Lab lays the monolith over it; see MonolithStage).
+  const scene = h("div", { className: "scene", attrs: { "aria-hidden": "true" } },
+    h("div", { className: "scene-art" },
+      h("img", { className: "scene-media", attrs: { src: landscape, alt: "", decoding: "async" } }),
+    ),
+  );
+
+  root.replaceChildren(scene, header, main, footer);
 
   return {
     main,

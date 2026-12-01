@@ -67,3 +67,27 @@ export WATCHTOWER_DSA_PUBKEY=$(node -p 'require("./docs/diana/watchtower.json").
 QORE_MODE=diana QORE_ROLLUP_ID=coherence-diana node apps/api/src/server.ts &
 VITE_QORE_MODE=diana pnpm --filter @coherence/web dev
 ```
+
+## Theme and art credit
+
+The art is by **Krzysztof Deptula** ([@deptulaaa](https://x.com/deptulaaa/status/2095518773985874223)), used with his permission. The credit appears on the Lab and in the footer.
+
+The page *is* the painting's sky, `#074476`, sampled at the top edge of the original frame. The painting is the backdrop of every page: `src/assets/landscape.jpg` is the same scene without the machine. Its top dissolves into the page sky, the island sits at the bottom of the screen, and a light sky veil keeps cream text legible.
+
+On the Lab, the monolith (`monolith.jpg`, the same painting with the sealed quantum computer) is laid exactly over that backdrop. Scrolling blurs it, fades it and raises the landscape into view, so the machine disappears from the scene (`--stage-progress`, from `stageProgress`, tested).
+
+Its screen shows the real re-check of the jobs: the traps, then PAY or SLASH.
+
+The header floats on the sky. Text on the sky is cream. Cards, panels and the receipt are paper, with the ink palette, because `sky.css` re-scopes the colour tokens instead of rewriting each component.
+
+The palette is sampled from the painting:
+- gold for signal and verified results;
+- CRT teal for sealed and passing;
+- stone for paper;
+- brick, added, for slashed and rejected.
+
+Trap meters are dots, the shots.
+
+Source: X only serves the art at 1290×720. `src/assets/monolith.jpg` (2752×1536) is a Gemini upscale of it, and `landscape.jpg` is a Gemini version without the machine, aligned pixel for pixel. Noé made both. Gemini redrew some fine details, so the credit says "upscaled with Gemini". Its sky is lighter than the page's (`#4f7ea5`), so the top 30% of the image fades into the deeper page sky, like a zenith.
+
+The cover `docs/cover.png` (source `docs/cover.html`) uses the same art.
