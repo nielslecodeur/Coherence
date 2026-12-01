@@ -8,6 +8,7 @@
 import { hexToBech32, kemKeypairFromSeed, openEnvelope, sealEnvelope } from "@qorechain/rdk";
 import { ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
+import { sha3_256 } from "@noble/hashes/sha3.js";
 import { merkleProof, recheck, resultMessage, resultRoot, scoreTraps, trapCommitment, verdictMessage } from "@coherence/verdict";
 import { DEFAULT_PARAMS, PROTOCOL } from "@coherence/types";
 import type { Counts, TrapSecret } from "@coherence/types";
@@ -127,9 +128,9 @@ export async function simulateJob(opts: SimOptions): Promise<SimRun> {
 
   // 2. Seal: circuits for the provider, traps for the watchtower (real ML-KEM-1024).
   const circuitsEnvelope = sealEnvelope({ ...W, epoch: 0, recipients: [{ member: providerAddr, encapsulationKey: providerKem.publicKey }], plaintext: utf8ToBytes(JSON.stringify({ jobId, circuits, shots })) });
-  await step({ actor: "lab", label: "Seals the circuits for the provider", detail: `ML-KEM-1024 envelope · ${kb(circuitsEnvelope.length)} · ${short(circuitsEnvelope)}` });
+  await step({ actor: "lab", label: "Seals the circuits for the provider", detail: `ML-KEM-1024 envelope · ${kb(circuitsEnvelope.length)} · sha3 ${short(sha3_256(circuitsEnvelope))}` });
   const trapsEnvelope = sealEnvelope({ ...W, epoch: 0, recipients: [{ member: towerAddr, encapsulationKey: towerKem.publicKey }], plaintext: utf8ToBytes(JSON.stringify(traps)) });
-  await step({ actor: "lab", label: "Seals the traps for the watchtower only", detail: `ML-KEM-1024 envelope · ${kb(trapsEnvelope.length)} · ${short(trapsEnvelope)}` });
+  await step({ actor: "lab", label: "Seals the traps for the watchtower only", detail: `ML-KEM-1024 envelope · ${kb(trapsEnvelope.length)} · sha3 ${short(sha3_256(trapsEnvelope))}` });
   await step({ actor: "escrow", label: "Lab pays the price, the provider posts its bond", detail: "escrow 5 QOR + 5 QOR · simulated, nothing is sent" });
 
   // 3. The provider opens its circuits and answers.
@@ -171,7 +172,9 @@ export async function simulateJob(opts: SimOptions): Promise<SimRun> {
 
   const missedTraps = execute ? openedTraps.indices.filter((i) => !execute.includes(i)) : undefined;
   const reason = opts.mode === "cheat"
-    ? (missedTraps!.length ? `You skipped trap${missedTraps!.length > 1 ? "s" : ""} C${missedTraps!.join(", C")}: its answers were made up, so it fell below the threshold.` : "Lucky: your 3 circuits were exactly the 3 traps (1 chance in 56).")
+    ? (missedTraps!.length === 1 ? `You skipped trap C${missedTraps![0]}: its answers were made up, so it fell below the threshold.`
+      : missedTraps!.length > 1 ? `You skipped traps C${missedTraps!.join(", C")}: their answers were made up, so they fell below the threshold.`
+      : "Lucky: your 3 circuits were exactly the 3 traps (1 chance in 56).")
     : opts.mode === "honest-q" ? "Every trap is well above the threshold: the work was done." : "Random answers almost never hit a 12-bit trap answer.";
   return {
     mode: opts.mode, ...(execute ? { execute } : {}), jobId, steps,
