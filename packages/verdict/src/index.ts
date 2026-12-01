@@ -16,10 +16,45 @@ function concat(...parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
-/** JSON with keys sorted, values as integers: the bytes every party hashes. */
+const isCount = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+
+/**
+ * Why these counts are not valid measurement counts, or undefined if they are:
+ * a plain object of `width`-bit outcomes ("0"/"1", Qiskit order) to non-negative
+ * safe integers adding up to at most `shots`. Missing outcomes are fine (counts are sparse).
+ */
+export function countsProblem(counts: unknown, shots: number, width: number): string | undefined {
+  if (!isPlainObject(counts)) return "counts must be an object of outcome -> count";
+  const outcome = new RegExp(`^[01]{${width}}$`);
+  let total = 0;
+  for (const [k, v] of Object.entries(counts)) {
+    if (!outcome.test(k)) return `outcome ${JSON.stringify(k.slice(0, 40))} is not a ${width}-bit string`;
+    if (!isCount(v)) return `count for ${k} must be a non-negative integer`;
+    total += v;
+  }
+  if (total > shots) return `${total} counts for ${shots} shots`;
+  return undefined;
+}
+
+/** Why shots / threshold are not valid scoring parameters, or undefined. */
+export function paramsProblem(shots: unknown, thresholdBps: unknown): string | undefined {
+  if (typeof shots !== "number" || !Number.isSafeInteger(shots) || shots <= 0) return "shots must be a positive integer";
+  if (typeof thresholdBps !== "number" || !Number.isInteger(thresholdBps) || thresholdBps < 0 || thresholdBps > 10000) {
+    return "threshold must be an integer number of basis points in [0, 10000]";
+  }
+  return undefined;
+}
+
+/** JSON with keys sorted, values as non-negative integers: the bytes every party hashes. Throws on anything else. */
 export function canonicalCounts(counts: Counts): string {
+  if (!isPlainObject(counts)) throw new Error("counts must be an object");
   const keys = Object.keys(counts).sort();
-  return "{" + keys.map((k) => `${JSON.stringify(k)}:${Math.trunc(counts[k])}`).join(",") + "}";
+  return "{" + keys.map((k) => {
+    if (!isCount(counts[k])) throw new Error(`count for ${JSON.stringify(k)} must be a non-negative integer`);
+    return `${JSON.stringify(k)}:${counts[k]}`;
+  }).join(",") + "}";
 }
 
 function leafBytes(counts: Counts): Uint8Array {
@@ -91,18 +126,25 @@ export interface Score {
 
 /**
  * Score each trap: hits = shots that returned the trap's secret, rated over
- * the DECLARED shots (missing shots are misses). Counts adding up to more than
- * the declared shots are refused, so a provider cannot inflate its answers.
+ * the DECLARED shots (missing shots are misses). Throws on malformed input:
+ * counts must be non-negative integers on bitstrings of the secret's width,
+ * adding up to at most the declared shots, so a provider cannot inflate its
+ * answers (not even by offsetting them with negative counts).
  */
 export function scoreTraps(t: TrapSecret, trapCounts: Counts[], shots: number, thresholdBps: number): Score {
+  const p = paramsProblem(shots, thresholdBps);
+  if (p) throw new Error(p);
+  if (!Array.isArray(trapCounts) || !Array.isArray(t?.indices) || !Array.isArray(t.secrets)) throw new Error("malformed traps");
   if (trapCounts.length !== t.indices.length || t.secrets.length !== t.indices.length) {
     throw new Error("one counts entry and one secret per trap");
   }
   const traps = t.indices.map((index, k) => {
     const counts = trapCounts[k];
-    const total = Object.values(counts).reduce((a, b) => a + b, 0);
-    if (total > shots) throw new Error(`trap ${index}: ${total} counts for ${shots} shots`);
-    const hits = counts[t.secrets[k]] ?? 0;
+    const secret = t.secrets[k];
+    if (typeof secret !== "string" || !/^[01]+$/.test(secret)) throw new Error(`trap ${index}: secret is not a bitstring`);
+    const problem = countsProblem(counts, shots, secret.length);
+    if (problem) throw new Error(`trap ${index}: ${problem}`);
+    const hits = counts[secret] ?? 0;
     const rateBps = Math.floor((hits * 10000) / shots);
     return { index, hits, shots, rateBps, pass: rateBps >= thresholdBps };
   });
@@ -120,12 +162,23 @@ export interface RecheckInput {
 export interface RecheckResult {
   ok: boolean;
   pass: boolean;
-  /** "commitment" | "merkle" | "verdict" */
+  /** "commitment" | "merkle" | "verdict" | "malformed" (the evidence cannot even be checked) */
   reasons: string[];
 }
 
-/** Everything a judge needs, from public posts only: commitment, Merkle proofs, recount. */
+/**
+ * Everything a judge needs, from public posts only: commitment, Merkle proofs, recount.
+ * Never throws: malformed or tampered evidence gives { ok: false, reasons: [..., "malformed"] }.
+ */
 export function recheck(job: RecheckInput): RecheckResult {
+  try {
+    return recheckUnsafe(job);
+  } catch {
+    return { ok: false, pass: false, reasons: ["malformed"] };
+  }
+}
+
+function recheckUnsafe(job: RecheckInput): RecheckResult {
   const reasons: string[] = [];
   const { traps, trapCounts, proofs } = job.reveal;
   if (trapCommitment(traps) !== job.trapCommitment) reasons.push("commitment");

@@ -10,7 +10,7 @@ import type {
   CircuitBundle, Counts, JobOpenPost, JobParams, JobResultPost, JobRevealPost, JobTrapsPost, JobVerdictPost,
   ResultBundle, TrapScore, TrapSecret,
 } from "@coherence/types";
-import { merkleProof, resultMessage, resultRoot, scoreTraps, trapCommitment, verdictMessage } from "@coherence/verdict";
+import { countsProblem, merkleProof, paramsProblem, resultMessage, resultRoot, scoreTraps, trapCommitment, verdictMessage } from "@coherence/verdict";
 import { sealJson, openJson } from "./seal.ts";
 import type { Recipient } from "./seal.ts";
 import { signDsa, verifyDsa } from "./keys.ts";
@@ -26,11 +26,21 @@ export const newSalt = () => randomBytes(32).toString("hex");
 
 function checkJobShape(params: JobParams, circuits: string[], t: TrapSecret) {
   if (circuits.length !== params.circuitCount) throw new Error(`${circuits.length} circuits, the job takes ${params.circuitCount}`);
+  checkTraps(params, t);
+}
+
+/** Parameters and trap secrets a watchtower can score; throws otherwise. */
+function checkTraps(params: JobParams, t: TrapSecret) {
+  const p = paramsProblem(params?.shots, params?.thresholdBps);
+  if (p) throw new Error(p);
+  const posInt = (v: unknown) => typeof v === "number" && Number.isSafeInteger(v) && v > 0;
+  if (!posInt(params.circuitCount) || !posInt(params.trapCount) || !posInt(params.trapQubits)) throw new Error("malformed job parameters");
+  if (!t || !Array.isArray(t.indices) || !Array.isArray(t.secrets) || typeof t.salt !== "string") throw new Error("malformed traps");
   if (t.indices.length !== params.trapCount || t.secrets.length !== params.trapCount) throw new Error(`the job takes ${params.trapCount} traps, one secret each`);
   const sorted = t.indices.every((v, i) => Number.isInteger(v) && v >= 0 && v < params.circuitCount && (i === 0 || v > t.indices[i - 1]));
   if (!sorted) throw new Error("trap indices must be ascending, distinct and in range");
   const bits = new RegExp(`^[01]{${params.trapQubits}}$`);
-  if (!t.secrets.every((s) => bits.test(s))) throw new Error(`each trap secret is ${params.trapQubits} bits`);
+  if (!t.secrets.every((s) => typeof s === "string" && bits.test(s))) throw new Error(`each trap secret is ${params.trapQubits} bits`);
   if (!/^[0-9a-f]{64}$/.test(t.salt)) throw new Error("salt is 32 bytes of lowercase hex");
 }
 
@@ -83,7 +93,7 @@ export async function answerJob(i: Where & {
   return { post, bundle };
 }
 
-export type JudgeReason = "ok" | "traps" | "signature" | "root" | "counts" | "lab-commitment";
+export type JudgeReason = "ok" | "traps" | "signature" | "root" | "counts" | "lab-commitment" | "lab-traps";
 
 export interface Judgement {
   verdict: JobVerdictPost;
@@ -104,10 +114,14 @@ export function verifyVerdict(v: JobVerdictPost, watchtowerPublicKey: Uint8Array
 
 /**
  * The watchtower's decision, in this order:
- * 1. the lab's traps must match its commitment, otherwise the provider is paid (a lab cannot frame it);
- * 2. the result must be signed by the provider's registered ML-DSA-87 key;
- * 3. the sealed counts must hash to the signed root;
- * 4. every trap must reach the threshold.
+ * 1. the lab's traps must open, match its commitment and be scorable (valid parameters, one
+ *    in-range index and one trapQubits-bit secret per trap), otherwise the provider is paid
+ *    (a lab cannot frame it): "lab-commitment" / "lab-traps";
+ * 2. the result must be signed by the provider's registered ML-DSA-87 key: "signature";
+ * 3. the sealed results must open and every circuit's counts must be valid (non-negative
+ *    integers on trapQubits-bit outcomes, at most `shots` in total): "counts";
+ * 4. the sealed counts must hash to the signed root: "root";
+ * 5. every trap must reach the threshold: "traps" (or "ok").
  */
 export async function judgeJob(i: Where & {
   open: JobOpenPost;
@@ -125,12 +139,30 @@ export async function judgeJob(i: Where & {
   });
   const open_ = <T>(hex: string) => openJson<T>(hex, { ...i, member: i.towerAddress, decapsulationKey: i.towerKem });
 
-  const secret = await open_<TrapSecret>(i.traps.trapsEnvelope);
-  if (trapCommitment(secret) !== open.trapCommitment) return decide("lab-commitment", "pay");
+  let secret: TrapSecret;
+  try {
+    secret = await open_<TrapSecret>(i.traps.trapsEnvelope);
+    if (trapCommitment(secret) !== open.trapCommitment) return decide("lab-commitment", "pay");
+  } catch {
+    return decide("lab-commitment", "pay");
+  }
+  try {
+    checkTraps(open.params, secret);
+  } catch {
+    return decide("lab-traps", "pay");
+  }
   if (result.jobId !== open.jobId || !verifyDsa(result.signature, resultMessage(open.jobId, result.resultRoot), i.providerDsaPublicKey)) {
     return decide("signature", "slash");
   }
-  const bundle = await open_<ResultBundle>(result.resultsEnvelope);
+  let bundle: ResultBundle;
+  try {
+    bundle = await open_<ResultBundle>(result.resultsEnvelope);
+  } catch {
+    return decide("counts", "slash");
+  }
+  if (!Array.isArray(bundle?.counts) || bundle.counts.some((c) => countsProblem(c, open.params.shots, open.params.trapQubits))) {
+    return decide("counts", "slash");
+  }
   if (bundle.counts.length !== open.params.circuitCount || resultRoot(bundle.counts) !== result.resultRoot) return decide("root", "slash");
 
   const trapCounts = secret.indices.map((idx) => bundle.counts[idx]);
