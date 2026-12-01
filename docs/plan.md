@@ -9,7 +9,7 @@ Build Before Q-Day (QoreChain Developer Fest), track Protocol Builders. Deadline
 - [x] Contrats v1 (`interfaces.md`, `packages/types`) + verdict testé (`packages/verdict`, 17 tests) + circuits Qiskit (`quantum/`, 3 tests)
 - [ ] Faux client chaîne (mock) : première tâche de Dev A
 - [x] Découpage Dev A (Niels, technique) / Dev B (Noé, web) + propriété des fichiers (`team-rules.md` §1-2)
-- [ ] Chacun dessine le parcours de démo sans écran
+- [x] Chacun dessine le parcours de démo sans écran (validé par Noé et Niels, 1er déc.)
 
 ## Équipe
 | Qui | Focus |
@@ -20,6 +20,9 @@ Build Before Q-Day (QoreChain Developer Fest), track Protocol Builders. Deadline
 ## Fiches de passage de relais
 ### Dev A
 ### Dev B
+- **Marche :** les 5 routes mock, les filtres, le vrai Re-check Honest/Lazy et le rejet d’une preuve falsifiée ; reçus explicitement non vérifiés en mock ; desktop + 320/390 px ; 47 tests web et build production verts.
+- **Reste :** basculer `VITE_QORE_MODE=diana` quand A6 expose l’API, puis brancher le vérificateur RDK de Dev A pour un reçu réel ; aucune transaction Diana n’a été envoyée par le web.
+- **Lancer :** `pnpm --filter @coherence/web dev` depuis la racine ; contrats et parcours dans `apps/web/README.md`, branche `dev-b/web-app`.
 
 ## Passage de relais — 1er déc., ~01:00 (Claude, pour Noé et Niels)
 
