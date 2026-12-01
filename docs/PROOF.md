@@ -38,3 +38,6 @@ Appended automatically by the CLI on `QORE_MODE=diana` (newest last).
 
 | Time (UTC) | Step | Block | Transaction |
 |---|---|---|---|
+| 2026-12-01 09:23 | fund: lab -> honest-q 15 QOR | 11079771 | [6FCFC0EA449B…](https://dashboard.qorechain.io/explorer/tx/6FCFC0EA449BD2A648D335C625D8DB427393F06B0B10A5715BFD7AA37E955890) |
+| 2026-12-01 09:23 | fund: lab -> lazy-q 15 QOR | 11079778 | [D284E94BB705…](https://dashboard.qorechain.io/explorer/tx/D284E94BB705789C1C37948C304FB0E8B2F541AC236BA493824531F8112BC93C) |
+| 2026-12-01 09:23 | fund: lab -> watchtower 10 QOR | 11079782 | [62E514B0F731…](https://dashboard.qorechain.io/explorer/tx/62E514B0F73161A181B6C49F0C26EE1C2AA8502964D13C77F06185562BDBC3BF) |
