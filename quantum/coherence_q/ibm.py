@@ -7,6 +7,7 @@ The output file holds the circuits, the traps and the counts, never a credential
 
     uv run python -m coherence_q.ibm submit <out.json> [--backend ibm_kingston] [--seed N]
     uv run python -m coherence_q.ibm fetch  <out.json>
+    uv run python -m coherence_q.ibm metadata <out.json>   # IBM's own record of the job (timestamps, processor, QPU time)
     uv run python -m coherence_q.ibm submit <out.json> --fake FakeFez   # rehearsal: same path, local fake backend
 `fetch` fills "counts" in the same format as packages/types/fixtures/runs/*.json
 (provider "honest-q", backend "ibm:<name>"), so the orchestrator can replay it.
@@ -88,6 +89,29 @@ def fetch(out: Path) -> None:
     print(f"{rec['backend']}: traps {rec['traps']['indices']} hits {_hits(rec)}/{SHOTS}; saved {out}")
 
 
+def metadata(out: Path) -> None:
+    """Add IBM's own record of the job: what IBM reports, not something we computed."""
+    rec = json.loads(out.read_text())
+    job = _service().job(rec["ibmJobId"])
+    m = job.metrics()
+    backend = job.backend()
+    proc = getattr(backend, "processor_type", None) or {}
+    spans = []
+    try:
+        for span in job.result().metadata["executor"].chunk_timing:
+            spans.append({"start": span.start.isoformat(), "stop": span.stop.isoformat(), "circuits": [p.idx_item for p in span.parts]})
+    except Exception:
+        pass
+    rec["ibm"] = {
+        "jobId": job.job_id(), "status": str(job.status()), "backend": backend.name, "qubits": backend.num_qubits,
+        "processor": f"{proc.get('family', '?')} r{proc.get('revision', '?')}",
+        "timestamps": m.get("timestamps"), "qpuChargeSeconds": m.get("usage", {}).get("qpu_charge_time_seconds"),
+        "executionSpans": spans, "qiskitVersion": m.get("qiskit_version"),
+    }
+    out.write_text(json.dumps(rec, indent=1))
+    print(json.dumps(rec["ibm"], indent=1))
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="coherence_q.ibm")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -98,8 +122,15 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--fake", help="rehearse on a local fake backend, e.g. FakeFez (no IBM time used)")
     f = sub.add_parser("fetch")
     f.add_argument("out", type=Path)
+    md = sub.add_parser("metadata")
+    md.add_argument("out", type=Path)
     a = ap.parse_args(argv)
-    submit(a.out, a.backend, a.seed, a.fake) if a.cmd == "submit" else fetch(a.out)
+    if a.cmd == "submit":
+        submit(a.out, a.backend, a.seed, a.fake)
+    elif a.cmd == "fetch":
+        fetch(a.out)
+    else:
+        metadata(a.out)
 
 
 if __name__ == "__main__":

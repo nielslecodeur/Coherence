@@ -911,5 +911,35 @@
    "010110111011": 1
   }
  ],
- "quantumSeconds": 4
+ "quantumSeconds": 4,
+ "ibm": {
+  "jobId": "dc7hbeanj2vs73dogjkg",
+  "status": "DONE",
+  "backend": "ibm_kingston",
+  "qubits": 156,
+  "processor": "Heron r2",
+  "timestamps": {
+   "created": "2026-12-01T18:45:13.906298Z",
+   "finished": "2026-12-01T18:45:21.840269Z",
+   "running": "2026-12-01T18:45:15.712691Z"
+  },
+  "qpuChargeSeconds": 4,
+  "executionSpans": [
+   {
+    "start": "2026-12-01T18:45:17.459433+00:00",
+    "stop": "2026-12-01T18:45:20.491127+00:00",
+    "circuits": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  ],
+  "qiskitVersion": "qiskit_ibm_runtime-0.52.1,qiskit-2.6.2*,qiskit_aer-0.18.4"
+ }
 }
