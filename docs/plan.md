@@ -32,6 +32,9 @@ Build Before Q-Day (QoreChain Developer Fest), track Protocol Builders. Deadline
 - **1er déc. 12:40 (Claude pour Niels) — diana FAIT :** rollup `coherence-diana`, les 6 exigences prouvées dans `PROOF.md` (lots signés et finalisés, retrait payé une fois, reçu VALID / modifié NOT VALID, verdicts + lot faux rejeté, ML-KEM). `/security-review` : rien de HIGH/MEDIUM.
 - **Reste :** caution de l'opérateur saisie (1 000 → 0) ; tout nouveau lot demande d'abord `bond` (il reste ~3 000 QOR). API diana : `QORE_MODE=diana QORE_ROLLUP_ID=coherence-diana node apps/api/src/server.ts`.
 - **Pour Noé :** points 7 à 11 de l'audit (web), le proxy Vite (9) d'abord pour afficher les vrais jobs ; vidéo + couverture.
+- **1er déc. soir (Claude pour Niels) :** `VerdictRegistry` déployé (#15) ; lab live côté API (#18) validé par un vrai « essaie de tricher » condamné ; audit #8 F1-F3, F6-F8 corrigés (#28, #29) ; GitHub Pages passé sur Actions ; simulation dans le navigateur (`packages/sim` + panneau Lab) en PR #30, **à relire par Noé**.
+- **Reste :** vidéo (script à mettre à jour avec le lab live, la triche condamnée et le badge EVM), soumission (brouillon de Niels, lien vidéo à ajouter), fermeture des issues #7 et #27.
+- **Diana :** caution de l'opérateur reposée (1 000 QOR) ; budget du lab live dans `state/lab-budget-coherence-diana.json` (10 jobs au total).
 
 ## Passage de relais — 1er déc., ~01:00 (Claude, pour Noé et Niels)
 
