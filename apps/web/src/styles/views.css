@@ -504,6 +504,12 @@
   gap: var(--space-5);
 }
 
+.receipt-side {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-5);
+}
+
 .receipt-document {
   padding: var(--space-8);
   border: var(--border-thin) solid var(--color-border-strong);

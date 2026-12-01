@@ -6,7 +6,7 @@ function state(status: JobStatus, pass?: boolean, settled = false): JobCopyState
   return {
     status,
     verdict: pass === undefined ? undefined : { pass },
-    settlementBatch: settled ? {} : undefined,
+    settlementBatch: settled ? { status: "finalized" } : undefined,
   };
 }
 
@@ -15,7 +15,7 @@ describe("verdict copy", () => {
     const copy = verdictCopy(state("verified", true), "Honest Q", "30 QOR");
     expect(copy.title).toBe("Work verified. Payment ordered.");
     expect(copy.detail).toContain("to be released");
-    expect(copy.detail).toContain("not yet included in a settlement batch");
+    expect(copy.detail).toContain("not yet in a final settlement batch");
   });
 
   it("reports a settled payment in the past", () => {
@@ -30,7 +30,7 @@ describe("verdict copy", () => {
     expect(copy.detail).toContain("Other Q");
     expect(copy.detail).not.toContain("Lazy Q");
     expect(copy.detail).not.toContain("slashed bond");
-    expect(copy.detail).toContain("not yet included in a settlement batch");
+    expect(copy.detail).toContain("not yet in a final settlement batch");
   });
 
   it("reports the actual provider after a settled slash", () => {
@@ -64,5 +64,17 @@ describe("job header copy", () => {
     expect(copy.lede).toContain("orders the release");
     expect(copy.lede).toContain("settlement is still pending");
     expect(copy.lede).not.toContain("releases the escrowed");
+  });
+});
+
+describe("settled copy follows finality (audit #7, item 8)", () => {
+  it("a batch that is not final yet does not say 'paid'", () => {
+    const job = { status: "settled" as const, verdict: { pass: true }, settlementBatch: { status: "pending" } };
+    expect(verdictCopy(job, "Honest Q", "10 QOR").title).toBe("Work verified. Payment ordered.");
+  });
+
+  it("a rejected batch does not say 'slashed'", () => {
+    const job = { status: "settled" as const, verdict: { pass: false }, settlementBatch: { status: "rejected" } };
+    expect(verdictCopy(job, "Lazy Q", "10 QOR").title).toBe("Payment refused. Bond slash ordered.");
   });
 });

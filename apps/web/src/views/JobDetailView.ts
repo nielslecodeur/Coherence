@@ -53,7 +53,7 @@ export async function JobDetailView(data: DataSource, jobId: string): Promise<HT
             h("div", {}, h("dt", { text: "Provider bond" }), h("dd", { text: formatUqor(job.bondUqor) })),
             h("div", {}, h("dt", { text: "Trap commitment" }), h("dd", {}, codeValue(shortHash(job.trapCommitment), job.trapCommitment))),
             job.resultRoot ? h("div", {}, h("dt", { text: "Result root" }), h("dd", {}, codeValue(shortHash(job.resultRoot), job.resultRoot))) : null,
-            job.settlementBatch ? h("div", {}, h("dt", { text: "Final batch" }), h("dd", { text: `#${job.settlementBatch.batchIndex} · ${job.settlementBatch.status}` })) : null,
+            job.settlementBatch ? h("div", {}, h("dt", { text: "Settlement batch" }), h("dd", { text: `#${job.settlementBatch.batchIndex} · ${job.settlementBatch.status}` })) : null,
           ),
         ),
         txTimeline(job, data.mode),

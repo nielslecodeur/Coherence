@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@coherence/types": "workspace:*",
-    "@coherence/verdict": "workspace:*"
+    "@coherence/verdict": "workspace:*",
+    "@qorechain/rdk": "0.9.0"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

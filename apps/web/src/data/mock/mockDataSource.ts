@@ -1,55 +1,30 @@
 import type { JobView, ProviderView } from "@coherence/types";
-import honestFixture from "@coherence/types/fixtures/runs/honest-q.json";
-import lazyFixture from "@coherence/types/fixtures/runs/lazy-q.json";
+import providersFixture from "@coherence/types/fixtures/providers.json";
+import jobsFixture from "@coherence/types/fixtures/jobs.json";
+import rollupFixture from "@coherence/types/fixtures/rollup.json";
 import type { DataSource, RollupView } from "../DataSource";
-import { deriveJob, mockReceipt, parseRunFixture } from "./derive";
 
-const honestRun = parseRunFixture(honestFixture);
-const lazyRun = parseRunFixture(lazyFixture);
-
-const providers: ProviderView[] = [
-  {
-    providerId: "honest-q",
-    name: "Honest Q",
-    address: "mock:honest-q",
-    priceUqor: "25000000",
-    bondUqor: "5000000",
-    jobsPassed: 1,
-    jobsSlashed: 0,
-  },
-  {
-    providerId: "lazy-q",
-    name: "Lazy Q",
-    address: "mock:lazy-q",
-    priceUqor: "25000000",
-    bondUqor: "5000000",
-    jobsPassed: 0,
-    jobsSlashed: 1,
-  },
-];
-
-const jobs: JobView[] = [
-  deriveJob(honestRun, {
-    jobId: "7a0f38bd2cb7449f8758f06dd5a7f101",
-    status: "final",
-    final: true,
-    batchIndex: 41,
-  }),
-  deriveJob(lazyRun, {
-    jobId: "8c72f637deda4774a103ebde05e4c202",
-    status: "final",
-    final: true,
-    batchIndex: 42,
-  }),
-  deriveJob(honestRun, {
-    jobId: "f47ac10b58cc4372a5670e02b2c3d479",
-    status: "answered",
-    final: false,
-  }),
-];
+/**
+ * Mock mode reads the same read-model fixtures the API serves with QORE_MODE=mock
+ * (packages/types/fixtures, built by scripts/build-fixtures.mjs from the real Qiskit runs).
+ * One source for both, so switching DataSource changes the backend, never the demo
+ * (audit #7, item 7; parity test in test/parity.test.ts).
+ */
+const providers = providersFixture as ProviderView[];
+const jobs = jobsFixture as unknown as JobView[];
+const rollup = rollupFixture as RollupView;
 
 function clone<T>(value: T): T {
   return structuredClone(value);
+}
+
+export interface MockReceipt {
+  mock: true;
+  chainVerified: false;
+  rollupId: string;
+  batchIndex: number;
+  batchStatus: string;
+  note: string;
 }
 
 export class MockDataSource implements DataSource {
@@ -69,17 +44,21 @@ export class MockDataSource implements DataSource {
     return clone(job);
   }
 
-  async getReceipt(batchIndex: number): Promise<unknown> {
+  /** Same identity as the API's mock receipt; never an RDK receipt, never verifiable. */
+  async getReceipt(batchIndex: number): Promise<MockReceipt> {
     const job = jobs.find((candidate) => candidate.settlementBatch?.batchIndex === batchIndex);
-    if (!job) throw new Error(`Mock receipt not found: batch ${batchIndex}`);
-    return mockReceipt(job);
+    if (!job?.settlementBatch) throw new Error(`Mock receipt not found: batch ${batchIndex}`);
+    return {
+      mock: true,
+      chainVerified: false,
+      rollupId: job.settlementBatch.rollupId,
+      batchIndex,
+      batchStatus: job.settlementBatch.status,
+      note: "Mock read model only. Nothing was anchored on QoreChain, so there is nothing to verify.",
+    };
   }
 
   async getRollup(): Promise<RollupView> {
-    return {
-      rollupId: "mock-qledger-v1",
-      latestBatch: 42,
-      challengeWindowSec: 3600,
-    };
+    return clone(rollup);
   }
 }

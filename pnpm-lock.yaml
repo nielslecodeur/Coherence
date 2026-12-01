@@ -202,6 +202,9 @@ importers:
       '@coherence/verdict':
         specifier: workspace:*
         version: link:../../packages/verdict
+      '@qorechain/rdk':
+        specifier: 0.9.0
+        version: 0.9.0(viem@2.58.8(typescript@7.0.2))
     devDependencies:
       typescript:
         specifier: ^7.0.2
