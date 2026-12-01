@@ -64,6 +64,15 @@ async function sourceChain() {
   return source;
 }
 
+/** docs/diana/txindex-<rollup>.json: the published post -> transaction index, for machines without state/. */
+function publicTxIndex(rollupId: string): Record<string, string> {
+  try {
+    return JSON.parse(readFileSync(path.resolve(import.meta.dirname, `../../../docs/diana/txindex-${rollupId}.json`), "utf8"));
+  } catch {
+    return {};
+  }
+}
+
 let cache: { at: number; model: ReadModel } | undefined;
 async function model(): Promise<ReadModel> {
   if (mode === "mock" && !live) return { providers: fixture("providers.json"), jobs: fixture("jobs.json"), rollup: fixture("rollup.json") };
@@ -71,7 +80,7 @@ async function model(): Promise<ReadModel> {
   const { chain, tower } = await sourceChain();
   const m = await buildReadModel({
     rollupId: chain.rollupId, chainId: chain.chainId, entries: await chain.inbox(), batches: await chain.batches(), watchtower: tower,
-    txIndex: loadState<Record<string, string>>(`txindex-${chain.rollupId}`, {}),
+    txIndex: { ...publicTxIndex(chain.rollupId), ...loadState<Record<string, string>>(`txindex-${chain.rollupId}`, {}) },
   });
   cache = { at: Date.now(), model: m };
   return m;
