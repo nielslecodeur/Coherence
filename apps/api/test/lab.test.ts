@@ -5,7 +5,7 @@ import { MockChain, fixtureSeed } from "@coherence/chain";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { Coherence, loadActors } from "../src/coherence.ts";
 import type { Quantum } from "../src/coherence.ts";
-import { Lab, LabBadRequest, LabBusy, LabLimit, cheatingQuantum, parseLabRequest } from "../src/lab.ts";
+import { Lab, LabBadRequest, LabBusy, LabLimit, cheatingQuantum, labRequestAllowed, parseLabRequest } from "../src/lab.ts";
 import type { LabRun } from "../src/lab.ts";
 
 const run = (f: string) => JSON.parse(readFileSync(new URL(`../../../packages/types/fixtures/runs/${f}.json`, import.meta.url), "utf8"));
@@ -104,5 +104,40 @@ describe("requests", () => {
     const q = cheatingQuantum(quantum, [0, 3, 5]);
     const r = await q.run("lazy-q", { jobId: "ab".repeat(16), circuits: honest.circuits, shots: 1000 });
     r.counts.forEach((c, i) => expect(c).toEqual([0, 3, 5].includes(i) ? honest.counts[i] : lazy.counts[i]));
+  });
+});
+
+describe("who may send a live job (audit #8 F8 and the LAN proxy)", () => {
+  const TOKEN = "t".repeat(32);
+  const ok = (over: Partial<Parameters<typeof labRequestAllowed>[0]>) => labRequestAllowed({ remoteAddress: "127.0.0.1", token: TOKEN, ...over }, TOKEN).ok;
+  it("this machine, with the token, from a page opened on localhost (or curl, which sends no Origin)", () => {
+    expect(ok({})).toBe(true);
+    expect(ok({ origin: "http://localhost:5173" })).toBe(true);
+    expect(ok({ origin: "http://127.0.0.1:5173", remoteAddress: "::1" })).toBe(true);
+    expect(ok({ remoteAddress: "::ffff:127.0.0.1" })).toBe(true);
+  });
+  it("a browser on the same Wi-Fi, through the web's proxy: its page origin is the LAN address, refused", () => {
+    expect(ok({ origin: "http://192.168.68.104:5173" })).toBe(false);
+    expect(ok({ origin: "http://localhost.evil.example" })).toBe(false);
+    expect(ok({ origin: "null" })).toBe(false);
+  });
+  it("another machine, a missing or wrong token (also of another length)", () => {
+    expect(ok({ remoteAddress: "192.168.68.20" })).toBe(false);
+    expect(ok({ token: undefined })).toBe(false);
+    expect(ok({ token: "t".repeat(31) + "x" })).toBe(false);
+    expect(ok({ token: "short" })).toBe(false);
+    expect(ok({ token: [TOKEN, TOKEN] })).toBe(false);
+  });
+});
+
+describe("the job budget survives restarts", () => {
+  it("starts from the jobs already used and reports each new one", async () => {
+    const { lab: l } = await setupLab();
+    const saved: number[] = [];
+    const lab = new Lab({ ...l.opts, maxJobs: 3, used: 2, persist: (n) => saved.push(n) });
+    expect(lab.status().jobsLeft).toBe(1);
+    await finished(lab, lab.start({ mode: "lazy-q" }));
+    expect(saved).toEqual([3]);
+    expect(() => lab.start({ mode: "lazy-q" })).toThrow(LabLimit);
   });
 });

@@ -16,7 +16,7 @@ import { buildReadModel } from "./readmodel.ts";
 import type { ReadModel } from "./readmodel.ts";
 import { Coherence, loadActors } from "./coherence.ts";
 import type { Quantum } from "./coherence.ts";
-import { Lab, LabBadRequest, LabBusy, LabLimit, parseLabRequest } from "./lab.ts";
+import { Lab, LabBadRequest, LabBusy, LabLimit, labRequestAllowed, parseLabRequest } from "./lab.ts";
 import { pythonQuantum } from "./python.ts";
 import { recording } from "./proof.ts";
 import { txKey } from "./readmodel.ts";
@@ -111,7 +111,10 @@ async function labInstance(): Promise<Lab> {
   const index = loadState<Record<string, string>>(`txindex-${chain.rollupId}`, {});
   lab = new Lab({
     quantum: base.mode === "diana" ? pythonQuantum : mockQuantum,
-    maxJobs: Number(process.env.COHERENCE_LAB_MAX_JOBS ?? 6),
+    // A budget across restarts: state/lab-budget-<rollup>.json
+    maxJobs: Number(process.env.COHERENCE_LAB_MAX_JOBS ?? 10),
+    used: loadState<{ used: number }>(`lab-budget-${chain.rollupId}`, { used: 0 }).used,
+    persist: (used) => saveState(`lab-budget-${chain.rollupId}`, { used }),
     batch: true,
     open: async (quantum) => {
       const c = new Coherence(chain, actors, quantum);
@@ -123,8 +126,6 @@ async function labInstance(): Promise<Lab> {
   });
   return lab;
 }
-
-const isLocal = (req: http.IncomingMessage) => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "");
 
 async function readBody(req: http.IncomingMessage, max = 1024): Promise<unknown> {
   let body = "";
@@ -144,7 +145,8 @@ async function labRoute(req: http.IncomingMessage, url: URL, send: (code: number
     return r ? send(200, r) : send(404, { error: "no such run" });
   }
   if (url.pathname === "/api/lab/jobs" && req.method === "POST") {
-    if (!isLocal(req) || req.headers["x-lab-token"] !== LAB_TOKEN) return send(403, { error: "the live lab takes jobs from this machine, with its token, only" });
+    const allowed = labRequestAllowed({ remoteAddress: req.socket.remoteAddress, origin: req.headers.origin, token: req.headers["x-lab-token"] }, LAB_TOKEN);
+    if (!allowed.ok) return send(403, { error: "the live lab takes jobs from a page opened on this machine, with its token, only" });
     try {
       return send(202, (await labInstance()).start(parseLabRequest(await readBody(req))));
     } catch (e) {
@@ -190,4 +192,5 @@ const server = http.createServer(async (req, res) => {
     send(500, { error: "internal error (details in the API log)" });
   }
 });
-server.listen(PORT, () => console.log(`coherence api on http://localhost:${PORT} (${mode}${live ? ", live mock" : ""}${labEnabled ? ", LAB LIVE: real jobs from this machine" : ""})`));
+// audit #8 F8: with the live lab on, listen on loopback only.
+server.listen(PORT, labEnabled ? "127.0.0.1" : undefined, () => console.log(`coherence api on http://localhost:${PORT} (${mode}${live ? ", live mock" : ""}${labEnabled ? ", LAB LIVE: real jobs from this machine" : ""})`));
