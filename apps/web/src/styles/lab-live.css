@@ -139,3 +139,36 @@
     animation: none;
   }
 }
+
+/* Lab simulation: who acts at each step, and what it produced. */
+.lab-sim-steps li {
+  justify-content: flex-start;
+}
+
+.lab-sim-actor {
+  min-width: 7.5rem;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-xs, 0.75rem);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+}
+
+.lab-sim-step--watchtower .lab-sim-actor,
+.lab-sim-step--you .lab-sim-actor {
+  color: var(--color-ink);
+}
+
+.lab-sim-detail {
+  flex-basis: 100%;
+  padding-left: 7.5rem;
+  color: var(--color-muted);
+  font-size: var(--font-xs, 0.75rem);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 56em) {
+  .lab-sim-detail {
+    padding-left: 0;
+  }
+}

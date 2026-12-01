@@ -196,6 +196,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@coherence/sim':
+        specifier: workspace:*
+        version: link:../../packages/sim
       '@coherence/types':
         specifier: workspace:*
         version: link:../../packages/types
