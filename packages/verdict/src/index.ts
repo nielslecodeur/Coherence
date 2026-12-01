@@ -41,6 +41,7 @@ export function countsProblem(counts: unknown, shots: number, width: number): st
 /** Why shots / threshold are not valid scoring parameters, or undefined. */
 export function paramsProblem(shots: unknown, thresholdBps: unknown): string | undefined {
   if (typeof shots !== "number" || !Number.isSafeInteger(shots) || shots <= 0) return "shots must be a positive integer";
+  if (shots > 0xffff_ffff) return "shots must fit in 32 bits (the on-chain trap score is uint32)";
   if (typeof thresholdBps !== "number" || !Number.isInteger(thresholdBps) || thresholdBps < 0 || thresholdBps > 10000) {
     return "threshold must be an integer number of basis points in [0, 10000]";
   }
@@ -145,7 +146,7 @@ export function scoreTraps(t: TrapSecret, trapCounts: Counts[], shots: number, t
     const problem = countsProblem(counts, shots, secret.length);
     if (problem) throw new Error(`trap ${index}: ${problem}`);
     const hits = counts[secret] ?? 0;
-    const rateBps = Math.floor((hits * 10000) / shots);
+    const rateBps = Number((BigInt(hits) * 10_000n) / BigInt(shots)); // exact, as on chain
     return { index, hits, shots, rateBps, pass: rateBps >= thresholdBps };
   });
   return { traps, pass: traps.every((x) => x.pass) };
@@ -155,7 +156,7 @@ export interface RecheckInput {
   trapCommitment: string;
   resultRoot: string;
   shots: number;
-  verdict: { thresholdBps: number; traps: TrapScore[]; pass: boolean };
+  verdict: { thresholdBps: number; traps: TrapScore[]; pass: boolean; settlement: "pay" | "slash" };
   reveal: { traps: TrapSecret; trapCounts: Counts[]; proofs: string[][] };
 }
 
@@ -187,6 +188,7 @@ function recheckUnsafe(job: RecheckInput): RecheckResult {
   const s = scoreTraps(traps, trapCounts, job.shots, job.verdict.thresholdBps);
   const published = job.verdict.traps.map(({ index, hits, shots, rateBps, pass }) => ({ index, hits, shots, rateBps, pass }));
   if (s.pass !== job.verdict.pass || JSON.stringify(s.traps) !== JSON.stringify(published)) reasons.push("verdict");
+  else if ((job.verdict.settlement === "pay") !== job.verdict.pass) reasons.push("verdict"); // pay goes with pass, slash with fail
   return { ok: reasons.length === 0, pass: s.pass, reasons };
 }
 
