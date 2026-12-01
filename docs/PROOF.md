@@ -19,6 +19,8 @@ Anyone can re-check a job from public data only: `GET /api/jobs/:id` (or the jud
 
 **Money on L2 (escrow, qledger-v1 transfers):** lab pays Honest Q's price [5 QOR](https://dashboard.qorechain.io/explorer/tx/C3FACF0E253CD201936498E4754BF8CF62F5DFC610F5DED0133897AE90DB2A23), Honest Q bonds [5 QOR](https://dashboard.qorechain.io/explorer/tx/75D542CBBD9A6AF025A8974C58BC5F326A1FB6C8C7C2F14808B462D265403231), escrow pays Honest Q [10 QOR](https://dashboard.qorechain.io/explorer/tx/ACEE33070B80B4979A83C2C0D6316740A8DB988C79EAD0D2191E908981B4C4AB); Lazy Q's escrow goes to the lab [9 QOR](https://dashboard.qorechain.io/explorer/tx/9ACE9AFAFB1113C993540D4D6923F8AAB0635D65E6CADB952DDA5408BEA7FC82).
 
+**Live from the Lab (1 Dec, 16:30 Paris):** a job sent through the lab API in "try to cheat" mode. Lazy Q really ran circuits 0, 1 and 2 and made up the rest. The traps were 0, 1 and 6: it hit the first two (756 and 827 of 1,000) and missed trap 6 (1 of 1,000), so it was **slashed** [verdict](https://dashboard.qorechain.io/explorer/tx/E1642DF5F02E3A7CC8878F5DF35B5B8FEF83C9541EEED763DD0808254682842E) and its escrow went to the lab [9 QOR](https://dashboard.qorechain.io/explorer/tx/9F88EC22D84983483430B51DFBE24AD93EE8AD4513BFD082C723D9BC583AD4C8); 76 s from the first transaction to batch [2](https://dashboard.qorechain.io/explorer/tx/52ED67949208EE3BAA33C639E4AA57FEDDEEA1FCC9D06713454B53E06EB02AF5). Full hashes in the journal below.
+
 ## How to reproduce
 
 ```sh
@@ -94,3 +96,20 @@ Appended automatically by the CLI on `QORE_MODE=diana` (newest last).
 | 2026-12-01 14:11 | registry: VerdictRegistry deployed at 0x55a906e5721a3efaf3d215b842b6b94a7523b725 | 11091545 | [0x3d5f7c0fe9…](https://dashboard.qorechain.io/explorer/tx/0x3d5f7c0fe94ca0e2da9d4dab95e74f537f488ac0796c03fbf3e33cded41836d5) |
 | 2026-12-01 14:11 | registry: verdict 70c85388 recorded on the EVM, pay (traps 682/844/784), ML-DSA-87 checked by pqcVerify | 11091555 | [0x3eeb918d0a…](https://dashboard.qorechain.io/explorer/tx/0x3eeb918d0a6020fc5e41668202df5995f86192582a37ad65b025319338d5d11e) |
 | 2026-12-01 14:11 | registry: verdict 2e0c8c47 recorded on the EVM, slash (traps 0/0/1), ML-DSA-87 checked by pqcVerify | 11091556 | [0x32ad31e40a…](https://dashboard.qorechain.io/explorer/tx/0x32ad31e40a226cde918694ad27d7b7bd918adca1fd62aa92f91f45080964734a) |
+| 2026-12-01 15:29 | fund: operator -> lazy-q 40 QOR | 11094769 | [B753F0C67876…](https://dashboard.qorechain.io/explorer/tx/B753F0C67876A33207C8EF8D765AB53A9D5251BF44AA780C09A0201E9AD07BD0) |
+| 2026-12-01 15:29 | fund: operator -> honest-q 25 QOR | 11094773 | [659696965988…](https://dashboard.qorechain.io/explorer/tx/6596969659887A250CD558E8C78696392811887748DDF20B16057D32542B0670) |
+| 2026-12-01 15:30 | fund: operator -> lab 25 QOR | 11094777 | [9FAFB59CFF6E…](https://dashboard.qorechain.io/explorer/tx/9FAFB59CFF6E5F86ED74CC1C9A70A9FA515D4BEA0B5980C82FB47023E568C5CD) |
+| 2026-12-01 15:30 | bond by operator | 11094782 | [50921E3943B0…](https://dashboard.qorechain.io/explorer/tx/50921E3943B07C40149B1E698F1E069871A6D48C398D98EED46F2BF13FCE525D) |
+| 2026-12-01 15:30 | lab live: deposit by lazy-q | 11094794 | [1BE7DB879452…](https://dashboard.qorechain.io/explorer/tx/1BE7DB87945233503AA70CEC0A87B26A113F6FA0214B141264024149964B89E4) |
+| 2026-12-01 15:30 | lab live: post by lab | 11094801 | [3BBF5127E40D…](https://dashboard.qorechain.io/explorer/tx/3BBF5127E40D5567CD57E201D42170FB900FD97832AB7D0E9BD79BA6AF720EB2) |
+| 2026-12-01 15:30 | lab live: post by lab | 11094804 | [7C1A43BCCF14…](https://dashboard.qorechain.io/explorer/tx/7C1A43BCCF14E2FAFB28F09B8E382A2A93BAD5A23C4581CB156001D426F7A587) |
+| 2026-12-01 15:30 | lab live: post by lab | 11094806 | [8B5FA9ECE798…](https://dashboard.qorechain.io/explorer/tx/8B5FA9ECE798285FBAD3E3A2CBFC3EDE60EBBC2DBCC5F6A85B8FC7BDA93CB905) |
+| 2026-12-01 15:30 | lab live: post by lazy-q | 11094809 | [0BCE0195D4B0…](https://dashboard.qorechain.io/explorer/tx/0BCE0195D4B0050C5330FEDF9B7FEC58DCF44428DC85FAA08A55B49741BEDE3A) |
+| 2026-12-01 15:31 | lab live: post by lazy-q | 11094828 | [25652146B931…](https://dashboard.qorechain.io/explorer/tx/25652146B931114723D66510EC0FA469E3109EDC92E14F29FFDB44FB89287F5A) |
+| 2026-12-01 15:31 | lab live: post by lazy-q | 11094830 | [F981F25719EF…](https://dashboard.qorechain.io/explorer/tx/F981F25719EFCED00213995A372A65A6679723390485FB8E7CF037C45222089D) |
+| 2026-12-01 15:31 | lab live: post by lazy-q | 11094832 | [80935641CF96…](https://dashboard.qorechain.io/explorer/tx/80935641CF96E3EE870F7BDFD08616BBC79909C4BDB26ED6D5F2231F33F7C4EB) |
+| 2026-12-01 15:31 | lab live: post by lazy-q | 11094834 | [A3B311718D0C…](https://dashboard.qorechain.io/explorer/tx/A3B311718D0CE8D123B959100556001BCBC1E04A501A570CE26B28832D05B74E) |
+| 2026-12-01 15:31 | lab live: post by watchtower | 11094837 | [E1642DF5F02E…](https://dashboard.qorechain.io/explorer/tx/E1642DF5F02E3A7CC8878F5DF35B5B8FEF83C9541EEED763DD0808254682842E) |
+| 2026-12-01 15:31 | lab live: post by watchtower | 11094840 | [CF1B084FA9EB…](https://dashboard.qorechain.io/explorer/tx/CF1B084FA9EBDDDD394C34EA48DDE2E3BE5DE148FD8C80D55B19C42E70D84E6A) |
+| 2026-12-01 15:31 | lab live: post by watchtower | 11094842 | [9F88EC22D849…](https://dashboard.qorechain.io/explorer/tx/9F88EC22D84983483430B51DFBE24AD93EE8AD4513BFD082C723D9BC583AD4C8) |
+| 2026-12-01 15:31 | lab live: submitBatch by operator | 11094846 | [52ED67949208…](https://dashboard.qorechain.io/explorer/tx/52ED67949208EE3BAA33C639E4AA57FEDDEEA1FCC9D06713454B53E06EB02AF5) |
