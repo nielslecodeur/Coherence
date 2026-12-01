@@ -36,7 +36,7 @@
 
 **Distribution :**
 - **Lab** (client) : le labo, page web « Lab ».
-- **Honest Q** : fournisseur honnête (simulateur bruité `FakeTorino` ; le vrai job IBM a été coupé, file d'attente imprévisible).
+- **Honest Q** : fournisseur honnête (simulateur bruité `FakeTorino`, et **un vrai job sur le processeur IBM `ibm_kingston`** : pièges 769 / 893 / 824, jugé « pay » sur diana).
 - **Lazy Q** : fournisseur tricheur, renvoie des bits au hasard.
 - **Watchtower** : vérifie les pièges et les lots.
 - **Écran de droite** : l'explorateur QoreChain (dashboard.qorechain.io), toujours visible.
@@ -56,7 +56,7 @@
 
 ## Avant d'enregistrer
 1. Les lots de chaque scène sont **finalisés à l'avance** (fenêtre d'1 h) : on filme le retrait sur un lot soumis au moins 1 h plus tôt.
-2. ~~Le vrai job IBM~~ : coupé, la scène 0:35 se fait sur le simulateur bruité, dit tel quel.
+2. Le vrai job IBM est fait (`ibm_kingston`, 1er déc. au soir) : la scène 0:35 montre ses résultats, rejoués comme réponses de Honest Q dans un vrai job diana.
 3. Comptes de démo approvisionnés, explorateur ouvert sur le rollup, notifications coupées.
 4. Les noms affichés sont neutres et fictifs (Lab, Honest Q, Lazy Q), jamais de vrais labos ni de vrais fournisseurs.
 
