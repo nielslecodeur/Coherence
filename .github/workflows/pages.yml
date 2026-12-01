@@ -1,0 +1,53 @@
+name: pages
+# Public site on GitHub Pages: the web app in diana mode, reading a static snapshot of the Diana
+# read model (no server, no key). Receipt verification, the EVM badge and the Re-check run live in
+# the visitor's browser against qorechain-diana. Repository setting needed once:
+# Settings > Pages > Source: GitHub Actions.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Fresh read of the chain (read-only, public endpoints). If the testnet is unreachable, the
+      # committed snapshot is deployed unchanged.
+      - name: Refresh the Diana snapshot
+        run: node scripts/snapshot-diana.mjs || echo "::warning::Diana unreachable, deploying the committed snapshot"
+      - run: pnpm --filter @coherence/web test
+      - name: Build
+        run: pnpm --filter @coherence/web build
+        env:
+          VITE_QORE_MODE: diana
+          VITE_QORE_SOURCE: snapshot
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
