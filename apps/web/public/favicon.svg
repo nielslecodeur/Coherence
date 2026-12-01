@@ -1,5 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#17221c"/>
-  <path d="M42 20a16 16 0 1 0 0 24" fill="none" stroke="#c8f169" stroke-width="8" stroke-linecap="round"/>
-  <circle cx="44" cy="32" r="5" fill="#f4f3ee"/>
+  <!-- Antique coin: rim, beaded ring, serif C (Coherence). -->
+  <circle cx="32" cy="32" r="31" fill="#074476"/>
+  <g fill="none" stroke="#f0c35a">
+    <circle cx="32" cy="32" r="29" stroke-width="2.2"/>
+    <circle cx="32" cy="32" r="21.5" stroke-width="1.2"/>
+    <path d="M40.5 23.6A11.8 11.8 0 1 0 40.5 40.4" stroke-width="3.8"/>
+    <path d="M40.5 20.8V26.4M40.5 37.6V43.2" stroke-width="1.8"/>
+  </g>
+  <g fill="#f0c35a"><circle cx="57.00" cy="32.00" r="1.05"/><circle cx="56.45" cy="37.20" r="1.05"/><circle cx="54.84" cy="42.17" r="1.05"/><circle cx="52.23" cy="46.69" r="1.05"/><circle cx="48.73" cy="50.58" r="1.05"/><circle cx="44.50" cy="53.65" r="1.05"/><circle cx="39.73" cy="55.78" r="1.05"/><circle cx="34.61" cy="56.86" r="1.05"/><circle cx="29.39" cy="56.86" r="1.05"/><circle cx="24.27" cy="55.78" r="1.05"/><circle cx="19.50" cy="53.65" r="1.05"/><circle cx="15.27" cy="50.58" r="1.05"/><circle cx="11.77" cy="46.69" r="1.05"/><circle cx="9.16" cy="42.17" r="1.05"/><circle cx="7.55" cy="37.20" r="1.05"/><circle cx="7.00" cy="32.00" r="1.05"/><circle cx="7.55" cy="26.80" r="1.05"/><circle cx="9.16" cy="21.83" r="1.05"/><circle cx="11.77" cy="17.31" r="1.05"/><circle cx="15.27" cy="13.42" r="1.05"/><circle cx="19.50" cy="10.35" r="1.05"/><circle cx="24.27" cy="8.22" r="1.05"/><circle cx="29.39" cy="7.14" r="1.05"/><circle cx="34.61" cy="7.14" r="1.05"/><circle cx="39.73" cy="8.22" r="1.05"/><circle cx="44.50" cy="10.35" r="1.05"/><circle cx="48.73" cy="13.42" r="1.05"/><circle cx="52.23" cy="17.31" r="1.05"/><circle cx="54.84" cy="21.83" r="1.05"/><circle cx="56.45" cy="26.80" r="1.05"/></g>
 </svg>
