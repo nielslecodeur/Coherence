@@ -5,6 +5,7 @@ import { formatBps } from "../lib/format";
 import { trapTotals } from "../components/TrapMeterList";
 import { monolithStage } from "../components/MonolithStage";
 import { labLivePanel } from "../components/LabLivePanel";
+import { labSimPanel } from "../components/LabSimPanel";
 
 export async function LabView(data: DataSource): Promise<HTMLElement> {
   const jobs = await data.getJobs();
@@ -98,6 +99,8 @@ export async function LabView(data: DataSource): Promise<HTMLElement> {
         h("div", { className: "lab-window-body" }, form),
       ),
     ),
+    // Lab simulation: every site, the public one included (real crypto in the browser, no chain).
+    labSimPanel(),
     // Lab live: only against the local API (never on the public static snapshot site).
     diana && import.meta.env.VITE_QORE_SOURCE !== "snapshot" ? labLivePanel() : null,
     h("section", { className: "proof-strip", attrs: { "aria-label": "Measured demo parameters" } },
