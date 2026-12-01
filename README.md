@@ -2,15 +2,9 @@
 
 **Rent a quantum computer without handing over your circuits or taking the results on trust.**
 
-![Coherence: the sealed machine, its screen showing a VALID settlement receipt](docs/cover.png)
+![Coherence home page: the sealed machine asks you to spot the 3 hidden traps among 8 circuits](docs/screenshot.jpg)
 
-Labs cannot check what a quantum computer returns: they cannot simulate the result classically, and that is the whole point of renting one. So they pay and hope. Coherence takes four steps:
-1. It hides **trap circuits** with known answers among the real ones.
-2. It seals everything with **ML-KEM-1024**.
-3. The provider signs its results with **ML-DSA-87**.
-4. Payment or slashing is settled on a **qledger-v1 rollup on QoreChain**.
-
-Anyone can re-check a verdict afterwards, in a browser.
+Labs cannot check what a quantum computer returns: they cannot simulate the result classically, and that is the whole point of renting one. So they pay and hope. Coherence hides **trap circuits** with known answers among the real ones, seals everything with **ML-KEM-1024**, has the provider sign its results with **ML-DSA-87**, and settles payment or slashing on a **qledger-v1 rollup on QoreChain**. Anyone can re-check a verdict afterwards, in a browser.
 
 Built for QoreChain *Build Before Q-Day*, track **Protocol Builders**. Testnet `qorechain-diana` only.
 
@@ -18,29 +12,21 @@ Built for QoreChain *Build Before Q-Day*, track **Protocol Builders**. Testnet `
 
 **Live site: https://nielslecodeur.github.io/Coherence/**. It shows the real testnet data. Every check below runs in *your* browser against `qorechain-diana`: no wallet, no install.
 
-1. **Watch a cheat get caught.** In *Jobs*, open the **Lazy Q** job: it returned random answers, hit 1 of 3,000 hidden-trap shots, and its bond was slashed. Click **Re-check in this browser** to recount the verdict yourself. Then click **Test with a tampered proof**: the check fails.
+0. **Try to cheat.** On the machine's screen, pick the 3 circuits you think are the hidden traps, then play the job through in the Lab simulation: real ML-KEM sealing, ML-DSA signatures and the watchtower's own scoring code, only the chain is simulated. Guessing all 3 succeeds 1 time in 56.
+1. **Watch a cheat get caught.** Click **See Lazy Q get caught**: this provider returned random answers, hit 1 of 3,000 hidden-trap shots, and its bond was slashed. Click **Re-check in this browser** to recount the verdict yourself, then **Test with a tampered proof**: the check fails.
 2. **Verify the settlement.** Click **Open settlement receipt**. Your browser asks QoreChain, with the official RDK, whether the batch really carries that state root and that ML-DSA-87 anchor: **VALID**. Then click **Test with an altered state root**: **NOT VALID**.
 3. **A second opinion on chain.** On each job page, the **Verified on the EVM** badge reads the `VerdictRegistry` contract. The contract recounted the traps and checked the watchtower's signature before recording the verdict.
 
 Every transaction behind these pages is listed, with explorer links, in [`docs/PROOF.md`](docs/PROOF.md).
 
-## Status
+## What runs on `qorechain-diana`
 
-| | |
-|---|---|
-| Full flow on `qorechain-diana` | **Done**, rollup `coherence-diana`. Details below. Hashes in [`docs/PROOF.md`](docs/PROOF.md) |
-| Web app | **Live**, on the Diana data (public site above). The Re-check, the receipt verification (RDK, chain mode) and the EVM badge run in the browser |
-| Lab live: send a real job from the web | **Works** as a local demo (it signs with the team's keys). A real "try to cheat" job was caught on Diana: it missed trap 6, so it was slashed in 76 s. See [`docs/PROOF.md`](docs/PROOF.md) |
-| `VerdictRegistry` on the diana EVM | **Deployed** at `0x55a906e5721a3efaf3d215b842b6b94a7523b725`. Both verdicts are recorded and forged ones are refused |
-| Full flow on the mock chain (same qledger-v1 engine, real Qiskit runs) | **Works**: `node apps/api/src/cli.ts demo` |
-| **Real IBM quantum hardware** | **Done.** A job ran on `ibm_kingston` (IBM Heron, 156 qubits): the hidden traps got 769, 893 and 824 right out of 1,000. Its answers were judged on diana (pay) and recorded on the EVM. `node scripts/ibm-proof.ts` ties the published run to the signed job on chain; screenshots of IBM's job page are in [`docs/ibm/`](docs/ibm/README.md) |
-
-What the Diana run shows:
-- Honest Q was paid (traps 682/844/784 of 1,000) and Lazy Q was slashed (0/0/1).
-- The batches were finalized.
-- A withdrawal was paid once; the second attempt was refused by the chain.
-- The settlement receipt is VALID, and NOT VALID once altered.
-- A batch with a wrong root was challenged and rejected.
+Rollup `coherence-diana`, every hash in [`docs/PROOF.md`](docs/PROOF.md):
+- **Full flow done.** Honest Q was paid (traps 682/844/784 of 1,000), Lazy Q was slashed (0/0/1). Batches finalized; a withdrawal was paid once and the second attempt refused by the chain; a batch with a wrong root was challenged and rejected.
+- **Real IBM quantum hardware.** A job ran on `ibm_kingston` (IBM Heron, 156 qubits): the traps got 769, 893 and 824 right out of 1,000. It was judged on diana (pay) and recorded on the EVM. `node scripts/ibm-proof.ts` ties the published run to the signed job; IBM's job page: [`docs/ibm/`](docs/ibm/README.md).
+- **`VerdictRegistry`** on the diana EVM at `0x55a906e5721a3efaf3d215b842b6b94a7523b725`: the verdicts are recorded, forged ones refused.
+- **Lab live** (local demo, signs with the team's keys): a real "try to cheat" job missed trap 6 and was slashed in 76 s.
+- The same flow runs on a mock chain (same qledger-v1 engine, real Qiskit runs): `node apps/api/src/cli.ts demo`.
 
 Nothing in this repository presents mock data as on-chain.
 
@@ -69,19 +55,8 @@ Nothing in this repository presents mock data as on-chain.
 
 - **Traps.** Each job has 8 circuits of 12 measured qubits. Three of them are Bernstein-Vazirani circuits with a secret answer, disguised by a random qubit permutation and pairs of gates that cancel out. With 1,000 shots, an honest noisy machine (Qiskit Aer, IBM `FakeTorino` noise model) hits the answer about 700 to 850 times per trap; random bits hit it about once. Threshold: 30 % on every trap. Guessing which 3 of the 8 circuits are traps succeeds 1 time in 56.
 - **Commitment first.** The lab posts `SHA3-256(indices | secrets | salt)` before the job, so it cannot change its traps later to get an honest provider slashed.
-- **Verdict.** The watchtower checks, in order:
-  1. the traps match the commitment and can be scored (otherwise the provider is paid);
-  2. the provider's signature;
-  3. the counts are valid;
-  4. the counts match the signed root;
-  5. the threshold.
-
-  It publishes a signed verdict and the revealed traps with Merkle proofs.
-- **Money.** Each job has a qledger-v1 escrow account, whose key the watchtower holds (decision D1).
-  - `pay`: price + bond go to the provider.
-  - `slash`: price + bond go to the lab.
-
-  Withdrawals to QoreChain come after the 1 h challenge window, with a Merkle proof and a verifiable settlement receipt.
+- **Verdict.** The watchtower checks, in order: the traps match the commitment and can be scored (otherwise the provider is paid), the provider's signature, the counts are valid and match the signed root, the threshold. It publishes a signed verdict and the revealed traps with Merkle proofs.
+- **Money.** Each job has a qledger-v1 escrow account whose key the watchtower holds (decision D1). `pay`: price + bond go to the provider; `slash`: they go to the lab. Withdrawals to QoreChain come after the 1 h challenge window, with a Merkle proof and a verifiable settlement receipt.
 - **Verdicts on the EVM.** `VerdictRegistry` ([`packages/registry`](packages/registry)) rebuilds the signed bytes of each verdict, recounts its traps and checks the watchtower's ML-DSA-87 signature with the `pqcVerify` precompile. A verdict that its own numbers do not support, such as Lazy Q paid, is refused.
 - **Rollup fraud.** If the operator posts a wrong state root, the watchtower re-executes the inbox and sends a qledger fraud proof. QoreChain rejects the batch and slashes the operator's bond.
 
@@ -146,7 +121,7 @@ COHERENCE_LAB_LIVE=1 COHERENCE_LAB_TOKEN=<16+ random characters> QORE_MODE=diana
 VITE_QORE_MODE=diana VITE_LAB_TOKEN=<same token> pnpm --filter @coherence/web dev
 ```
 
-The Lab then shows **Play the lab. Send a real job.** Choose Honest Q, Lazy Q, or **Try to cheat**: you play Lazy Q and pick the 3 circuits it really runs, and it is paid only if those are exactly the hidden traps. The panel follows every step with its transaction, then reveals where the traps were. It never appears on the public site. See [`apps/api/src/lab.ts`](apps/api/src/lab.ts).
+The Lab then shows **Play the lab. Send a real job.**, the same game as the public simulation but on chain: every step shows its transaction, then the traps are revealed. It never appears on the public site. See [`apps/api/src/lab.ts`](apps/api/src/lab.ts).
 
 ## Repository
 
@@ -155,9 +130,10 @@ The Lab then shows **Play the lab. Send a real job.** Choose Honest Q, Lazy Q, o
 | `packages/types` | The shared contract: inbox posts, read model, API routes, fixtures |
 | `packages/verdict` | Pure TS: Merkle root of results, trap commitment, scoring, `recheck` (runs in the browser) |
 | `packages/chain` | QoreChain client (RDK 0.9.0) and in-memory mock, escrow transactions, ML-DSA keys, ML-KEM envelopes, chunked posts |
+| `packages/sim` | The Lab simulation: a whole job in the browser with the real cryptography and scoring, only the chain simulated |
 | `packages/registry` | `VerdictRegistry.sol` (EVM): trap re-count + ML-DSA-87 check with `pqcVerify`; compiled with solc-js, tested in an in-process EVM |
 | `apps/api` | Job orchestrator, settlement watchtower, read model and HTTP API, CLI, Lab live |
-| `apps/web` | The web app (Vite, no framework): Lab, providers, jobs, Re-check, receipts. See [`apps/web/README.md`](apps/web/README.md) |
+| `apps/web` | The web app (Vite, no framework): Lab and its simulation, providers, jobs, Re-check, receipts. See [`apps/web/README.md`](apps/web/README.md) |
 | `quantum` | Qiskit: disguised trap circuits, Honest Q / Lazy Q providers, IBM runner |
 | `docs` | [Threat model](docs/threat-model.md), [proof](docs/PROOF.md), [contracts](docs/interfaces.md), [decisions](docs/decisions.md), [demo script](docs/demo-flow.md), [DX notes](docs/dx-notes.md) |
 
