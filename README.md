@@ -98,6 +98,16 @@ VITE_QORE_MODE=diana pnpm --filter @coherence/web dev        # web on :5173, /ap
 
 Without these two values the API answers `503 misconfigured`: it never shows an unauthenticated verdict.
 
+## Lab live: send a real job from the web (local demo only)
+
+The API can let the web Lab send **real testnet jobs**, signed with the team's keys. It is off by default and only accepts jobs from the machine it runs on, with a token, one at a time, 6 at most:
+
+```sh
+COHERENCE_LAB_LIVE=1 COHERENCE_LAB_TOKEN=<16+ random characters> QORE_MODE=diana QORE_ROLLUP_ID=coherence-diana node apps/api/src/server.ts
+```
+
+Modes: `honest-q`, `lazy-q`, and `cheat`, where the visitor plays Lazy Q, picks the 3 circuits it really runs and makes up the other 5. It is paid only if those are exactly the hidden traps, 1 chance in 56. Progress, with every transaction, comes from `GET /api/lab/runs/:runId`. See `apps/api/src/lab.ts`.
+
 ## Repository
 
 | Path | What |

@@ -1,5 +1,6 @@
 // Demo driver.  QORE_MODE=mock (default) | diana ; diana needs QORE_ROLLUP_ID and state/accounts/*.json.
 //   node apps/api/src/cli.ts demo                  mock only: the whole demo in one process, real Qiskit runs
+//   node apps/api/src/cli.ts bond                  post the operator's submitter bond again (after a slash)
 //   node apps/api/src/cli.ts keys                  register the actors' ML-KEM-1024 keys (no rollup needed)
 //   node apps/api/src/cli.ts setup [--existing]    create the rollup (unless --existing), bond, KEM keys, deposits, providers
 //   node apps/api/src/cli.ts job honest-q|lazy-q   one job, verdict and settlement transfer
@@ -163,6 +164,7 @@ const cmds: Record<string, () => Promise<void>> = {
     await status();
   },
   async keys() { await c.registerKeys(); },
+  async bond() { console.log(`  ok  operator bonds again  ${(await chain.bond(c.actors.operator.account)).explorerUrl}`); },
   async setup() { await c.setup({ createRollup: !args.includes("--existing") }); },
   async job() {
     const p = args[0] as ProviderId;

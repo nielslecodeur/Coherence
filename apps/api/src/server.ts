@@ -3,16 +3,23 @@
 //   QORE_MODE=mock COHERENCE_LIVE=1   run a market on the in-memory chain (recorded Qiskit runs) and serve it
 //   QORE_MODE=diana QORE_ROLLUP_ID=…  rebuild everything from the testnet (cached 15 s)
 //   PORT (default 8787)
+//   Lab live (local demo only): COHERENCE_LAB_LIVE=1 COHERENCE_LAB_TOKEN=<16+ chars> [COHERENCE_LAB_MAX_JOBS=6]
+//     POST /api/lab/jobs {mode, execute?} with header x-lab-token, from this machine only -> a REAL job
+//     GET /api/lab, GET /api/lab/runs/:runId -> progress (see lab.ts)
 import http from "node:http";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { openChain, chainMode, MockChain, seeds, loadAccount, loadState, fixtureSeed, dsaKeypairFromSeed } from "@coherence/chain";
+import { openChain, chainMode, MockChain, seeds, loadAccount, loadState, saveState, fixtureSeed, dsaKeypairFromSeed } from "@coherence/chain";
 import type { Chain } from "@coherence/chain";
 import { buildReadModel } from "./readmodel.ts";
 import type { ReadModel } from "./readmodel.ts";
 import { Coherence, loadActors } from "./coherence.ts";
 import type { Quantum } from "./coherence.ts";
+import { Lab, LabBadRequest, LabBusy, LabLimit, parseLabRequest } from "./lab.ts";
+import { pythonQuantum } from "./python.ts";
+import { recording } from "./proof.ts";
+import { txKey } from "./readmodel.ts";
 
 const FIXTURES = path.resolve(import.meta.dirname, "../../../packages/types/fixtures");
 const fixture = (name: string) => JSON.parse(readFileSync(path.join(FIXTURES, name), "utf8"));
@@ -88,14 +95,79 @@ async function model(): Promise<ReadModel> {
 
 const json = (v: unknown) => JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x));
 
+// ---- Lab live: off unless explicitly enabled with a token; one job at a time; capped. ----
+const LAB_TOKEN = process.env.COHERENCE_LAB_TOKEN ?? "";
+const labEnabled = process.env.COHERENCE_LAB_LIVE === "1" && (mode === "diana" || live);
+if (process.env.COHERENCE_LAB_LIVE === "1" && LAB_TOKEN.length < 16) throw new Error("COHERENCE_LAB_LIVE=1 needs COHERENCE_LAB_TOKEN (16+ characters)");
+const fixtureRuns: Record<string, { circuits: string[]; traps: never; counts: never; backend: string }> = { "honest-q": fixture("runs/honest-q.json"), "lazy-q": fixture("runs/lazy-q.json") };
+const mockQuantum: Quantum = { makeJob: async () => ({ circuits: fixtureRuns["honest-q"].circuits, traps: fixtureRuns["honest-q"].traps }), run: async (p) => ({ counts: fixtureRuns[p].counts, backend: `${fixtureRuns[p].backend} (recorded)` }) };
+let lab: Lab | undefined;
+async function labInstance(): Promise<Lab> {
+  if (lab) return lab;
+  const { chain: base } = await sourceChain();
+  const chain = base.mode === "diana" ? recording(base, (m, a) => `lab live: ${m}${(a[0] as { name?: string })?.name ? ` by ${(a[0] as { name: string }).name}` : ""}`) : base;
+  const seedsOf = base.mode === "diana" ? seeds : (n: string) => ({ dsa: bytesToHex(fixtureSeed(`${n}/dsa`)), kem: bytesToHex(fixtureSeed(`${n}/kem`, 64)), l2: bytesToHex(fixtureSeed(`${n}/l2`)) });
+  const actors = await loadActors(chain, seedsOf);
+  const index = loadState<Record<string, string>>(`txindex-${chain.rollupId}`, {});
+  lab = new Lab({
+    quantum: base.mode === "diana" ? pythonQuantum : mockQuantum,
+    maxJobs: Number(process.env.COHERENCE_LAB_MAX_JOBS ?? 6),
+    batch: true,
+    open: async (quantum) => {
+      const c = new Coherence(chain, actors, quantum);
+      c.log = (l) => console.log(`lab: ${l.trim()}`);
+      if (base.mode === "diana") c.onPost = (poster, payload, tx) => { index[txKey(poster, payload)] = tx.hash; saveState(`txindex-${chain.rollupId}`, index); };
+      return c;
+    },
+    onStep: () => { cache = undefined; },
+  });
+  return lab;
+}
+
+const isLocal = (req: http.IncomingMessage) => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "");
+
+async function readBody(req: http.IncomingMessage, max = 1024): Promise<unknown> {
+  let body = "";
+  for await (const chunk of req) {
+    body += chunk;
+    if (body.length > max) throw new LabBadRequest("body too large");
+  }
+  try { return JSON.parse(body); } catch { throw new LabBadRequest("body must be JSON"); }
+}
+
+async function labRoute(req: http.IncomingMessage, url: URL, send: (code: number, body: unknown) => void): Promise<void> {
+  if (!labEnabled) return send(404, { enabled: false, error: "the live lab is off (local demo only)" });
+  if (url.pathname === "/api/lab" && req.method === "GET") return send(200, (await labInstance()).status());
+  const run = url.pathname.match(/^\/api\/lab\/runs\/([0-9a-f]{16})$/);
+  if (run && req.method === "GET") {
+    const r = (await labInstance()).get(run[1]);
+    return r ? send(200, r) : send(404, { error: "no such run" });
+  }
+  if (url.pathname === "/api/lab/jobs" && req.method === "POST") {
+    if (!isLocal(req) || req.headers["x-lab-token"] !== LAB_TOKEN) return send(403, { error: "the live lab takes jobs from this machine, with its token, only" });
+    try {
+      return send(202, (await labInstance()).start(parseLabRequest(await readBody(req))));
+    } catch (e) {
+      if (e instanceof LabBadRequest) return send(400, { error: e.message });
+      if (e instanceof LabBusy) return send(409, { error: e.message });
+      if (e instanceof LabLimit) return send(429, { error: e.message });
+      throw e;
+    }
+  }
+  send(405, { error: "method not allowed" });
+}
+
 const server = http.createServer(async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  const url = new URL(req.url ?? "/", "http://x");
+  const isLab = url.pathname === "/api/lab" || url.pathname.startsWith("/api/lab/");
+  // The lab answers same-origin only (through the web's proxy): no CORS header, so no other site can drive it.
+  if (!isLab) res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Content-Type", "application/json");
   const send = (code: number, body: unknown) => { res.statusCode = code; res.end(json(body)); };
   if (req.method === "OPTIONS") return send(204, "");
-  if (req.method !== "GET") return send(405, { error: "GET only" });
-  const url = new URL(req.url ?? "/", "http://x");
   try {
+    if (isLab) return await labRoute(req, url, send);
+    if (req.method !== "GET") return send(405, { error: "GET only" });
     const m = await model();
     if (url.pathname === "/api/providers") return send(200, m.providers);
     if (url.pathname === "/api/jobs") return send(200, m.jobs);
@@ -118,4 +190,4 @@ const server = http.createServer(async (req, res) => {
     send(500, { error: "internal error (details in the API log)" });
   }
 });
-server.listen(PORT, () => console.log(`coherence api on http://localhost:${PORT} (${mode}${live ? ", live mock" : ""})`));
+server.listen(PORT, () => console.log(`coherence api on http://localhost:${PORT} (${mode}${live ? ", live mock" : ""}${labEnabled ? ", LAB LIVE: real jobs from this machine" : ""})`));

@@ -61,6 +61,8 @@ export class Coherence {
   log: (line: string) => void = () => {};
   /** Called after every post (diana: the CLI keeps a local index of tx hashes for the read model). */
   onPost: (poster: string, payload: Uint8Array, tx: TxRef) => void = () => {};
+  /** Called once per logical step (a post, possibly chunked, or a qledger transaction), with its last tx. */
+  onStep: (what: string, tx: TxRef) => void = () => {};
 
   readonly chain: Chain;
   readonly actors: Actors;
@@ -82,6 +84,7 @@ export class Coherence {
       this.onPost(from.account.address, part, t);
     }
     this.log(`  ok  ${what.padEnd(46)} block ${t!.height}${parts.length > 1 ? ` (${parts.length} posts)` : ""}  ${t!.explorerUrl}`);
+    this.onStep(what, t!);
     return t!;
   }
 
