@@ -176,6 +176,24 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.4)(vite@8.4.0(@types/node@24.19.4))
 
+  apps/api:
+    dependencies:
+      '@coherence/chain':
+        specifier: workspace:*
+        version: link:../../packages/chain
+      '@coherence/types':
+        specifier: workspace:*
+        version: link:../../packages/types
+      '@coherence/verdict':
+        specifier: workspace:*
+        version: link:../../packages/verdict
+      '@noble/hashes':
+        specifier: ^2.4.0
+        version: 2.4.0
+      '@qorechain/rdk':
+        specifier: 0.9.0
+        version: 0.9.0(viem@2.58.8(typescript@7.0.2))
+
   packages/chain:
     dependencies:
       '@coherence/types':

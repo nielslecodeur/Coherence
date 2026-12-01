@@ -33,6 +33,8 @@ export interface BatchInfo {
   stateRoot: string;
   withdrawalsRoot: string;
   submittedAt: number;
+  /** Based rollups: the batch consumed inbox posts inboxStart+1 .. inboxEnd. */
+  inboxStart?: number;
   inboxEnd?: number;
 }
 
@@ -72,6 +74,10 @@ export interface Chain {
   challenge(from: Account, batchIndex: number, proof: Uint8Array): Promise<TxRef>;
   receipt(batchIndex: number): Promise<{ receipt: unknown; valid: boolean; checks: Record<string, boolean> }>;
   balance(address: string): Promise<bigint>;
+  /** Publish an ML-KEM-1024 encapsulation key in the chain's KEM registry (x/pqc). */
+  registerKem(from: Account, publicKey: Uint8Array): Promise<TxRef>;
+  /** The ML-KEM-1024 key an address published, hex, or undefined. */
+  kemKey(address: string): Promise<string | undefined>;
 }
 
 export function chainMode(env: Record<string, string | undefined> = process.env): "mock" | "diana" {
@@ -177,7 +183,7 @@ export class MockChain implements Chain {
 
   async post(from: Account, data: Uint8Array): Promise<TxRef> {
     this.need();
-    if (data.length > 128 * 1024) throw new Error(`post of ${data.length} bytes, max 131072`);
+    if (data.length > 6 * 1024) throw new Error(`post of ${data.length} bytes, a qledger-v1 inbox entry is at most 6144`);
     await this.client(from).postRollupData({ rollupId: this.rollupId, data });
     return this.append(from.address, data);
   }
@@ -206,7 +212,7 @@ export class MockChain implements Chain {
     const t = this.tx(`batch/${batchIndex}`);
     this.batchList.push({
       batchIndex, status: "submitted", stateRoot: bytesToHex(stateRoot), withdrawalsRoot: bytesToHex(result.withdrawalsRoot),
-      submittedAt: t.height, inboxEnd: Number(to), claim, withdrawals: result.withdrawals, submitter: op.address, submittedTime: this.now(),
+      submittedAt: t.height, inboxStart: Number(from), inboxEnd: Number(to), claim, withdrawals: result.withdrawals, submitter: op.address, submittedTime: this.now(),
     });
     this.consumed = to;
     return { tx: t, batchIndex, ledger, withdrawals: result.withdrawals, claim, accFrom, entries, tampered: !!opts.tamper };
@@ -262,6 +268,19 @@ export class MockChain implements Chain {
     return this.l1.get(address) ?? 0n;
   }
 
+  private kems = new Map<string, string>();
+
+  async registerKem(from: Account, publicKey: Uint8Array): Promise<TxRef> {
+    if (publicKey.length !== 1568) throw new Error("an ML-KEM-1024 encapsulation key is 1568 bytes");
+    await this.client(from).registerKemKey({ publicKey });
+    this.kems.set(from.address, bytesToHex(publicKey));
+    return this.tx(`kem/${from.address}`);
+  }
+
+  async kemKey(address: string): Promise<string | undefined> {
+    return this.kems.get(address);
+  }
+
   async bondOf(address: string): Promise<bigint> {
     return this.bonds.get(address) ?? 0n;
   }
@@ -285,7 +304,12 @@ export class DianaChain implements Chain {
   readonly rest: RestClient;
   private clients = new Map<string, DianaAccount>();
 
-  constructor(public rollupId: string, private loadAccount: (name: string) => AccountFile) {
+  rollupId: string;
+  private loadAccount: (name: string) => AccountFile;
+
+  constructor(rollupId: string, loadAccount: (name: string) => AccountFile) {
+    this.rollupId = rollupId;
+    this.loadAccount = loadAccount;
     this.rest = new RestClient(this.rdk.network.endpoints.rest);
   }
 
@@ -365,7 +389,8 @@ export class DianaChain implements Chain {
     const list = await this.rest.listBatches(this.rollupId);
     return list.map((b) => ({
       batchIndex: b.batchIndex, status: sameBatchStatus(b.status), stateRoot: b.stateRoot, withdrawalsRoot: b.withdrawalsRoot,
-      submittedAt: b.submittedAt, inboxEnd: (b as { inboxEnd?: number }).inboxEnd,
+      submittedAt: b.submittedAt,
+      inboxStart: (b as { inboxStart?: number }).inboxStart, inboxEnd: (b as { inboxEnd?: number }).inboxEnd,
     }));
   }
 
@@ -388,6 +413,14 @@ export class DianaChain implements Chain {
 
   async balance(address: string): Promise<bigint> {
     return BigInt(await this.rest.getBalance(address));
+  }
+
+  async registerKem(from: Account, publicKey: Uint8Array): Promise<TxRef> {
+    return this.ref(await (await this.as(from)).registerKemKey({ publicKey }, { fee: "auto" }), "registerKemKey");
+  }
+
+  async kemKey(address: string): Promise<string | undefined> {
+    return (await this.rest.getKemKey(address))?.publicKey;
   }
 }
 
