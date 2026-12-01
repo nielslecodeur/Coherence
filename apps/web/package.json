@@ -13,6 +13,7 @@
   "dependencies": {
     "@coherence/types": "workspace:*",
     "@coherence/verdict": "workspace:*",
+    "@noble/hashes": "^2.4.0",
     "@qorechain/rdk": "0.9.0"
   },
   "devDependencies": {

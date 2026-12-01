@@ -3,8 +3,17 @@
  * (packages/registry, deployed by Dev A). The contract recounts the traps and verifies the
  * watchtower's ML-DSA-87 signature with the pqcVerify precompile before recording; the web
  * only reads `recorded(jobId)` with a plain eth_call (no wallet, no transaction, no EVM library).
+ *
+ * Audit #8: `recorded()` also returns `messageHash`, the keccak256 of the exact bytes the
+ * watchtower signed. The page rebuilds those bytes with `verdictMessage` and requires the same
+ * hash, so a green badge means "the contract holds THIS verdict" — result root, threshold,
+ * trap numbers and signature included — not merely the same pay decision.
  */
 import type { JobView } from "@coherence/types";
+import { PROTOCOL } from "@coherence/types";
+import { verdictMessage } from "@coherence/verdict";
+import { keccak_256 } from "@noble/hashes/sha3.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 
 export const VERDICT_REGISTRY = {
   address: (import.meta.env?.VITE_VERDICT_REGISTRY ?? "0x55a906e5721a3efaf3d215b842b6b94a7523b725") as string,
@@ -87,5 +96,24 @@ export function evmBadge(job: Pick<JobView, "verdict">, recorded: RecordedVerdic
   if (recorded.scored && recorded.minRateBps !== minRate) {
     return { state: "mismatch", reason: `the contract's lowest trap rate is ${recorded.minRateBps} bps, the page's is ${minRate} bps`, recorded };
   }
+  let expected: string;
+  try {
+    expected = verdictMessageHash(verdict);
+  } catch (error) {
+    return { state: "mismatch", reason: `the verdict cannot be rebuilt for comparison (${error instanceof Error ? error.message : String(error)})`, recorded };
+  }
+  if (recorded.messageHash.toLowerCase() !== expected) {
+    return { state: "mismatch", reason: "the contract recorded a different verdict message (result root, threshold or signature), not this one", recorded };
+  }
   return { state: "verified", recorded };
+}
+
+/**
+ * keccak256 of the exact bytes the watchtower signed — what `VerdictRegistry.recorded()`
+ * stores as `messageHash`. Uses the same canonical message as `packages/verdict` and the
+ * contract (proven against a real diana record in the tests).
+ */
+export function verdictMessageHash(verdict: NonNullable<JobView["verdict"]>): string {
+  const post = { p: PROTOCOL, type: "job.verdict", ...verdict };
+  return `0x${bytesToHex(keccak_256(verdictMessage(post as unknown as Record<string, unknown>)))}`;
 }
