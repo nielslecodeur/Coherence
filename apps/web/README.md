@@ -67,3 +67,14 @@ export WATCHTOWER_DSA_PUBKEY=$(node -p 'require("./docs/diana/watchtower.json").
 QORE_MODE=diana QORE_ROLLUP_ID=coherence-diana node apps/api/src/server.ts &
 VITE_QORE_MODE=diana pnpm --filter @coherence/web dev
 ```
+
+## Theme and art credit
+
+The Lab's stage is a 5-second loop by **Krzysztof Deptula** ([@deptulaaa](https://x.com/deptulaaa/status/2095518773985874223)), used with his permission. The theme reads the painting as the product: a sealed machine nobody can look inside. Its screen shows the real re-check of the jobs (traps, then PAY or SLASH), and the palette is sampled from the painting:
+- cobalt sky for structure and text;
+- gold light for signal and verified results;
+- CRT teal for sealed and passing;
+- stone for paper;
+- brick, added, for slashed and rejected.
+
+Trap meters are drawn as dots, one dot per slice of the 1,000 shots. With `prefers-reduced-motion` the video stays on its poster and the screen does not cycle. The cover `docs/cover.png` (source `docs/cover.html`) uses the same art.

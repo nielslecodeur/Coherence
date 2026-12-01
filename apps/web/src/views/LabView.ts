@@ -3,6 +3,7 @@ import { arrowLink, h } from "../lib/dom";
 import { routeHref } from "../router";
 import { formatBps } from "../lib/format";
 import { trapTotals } from "../components/TrapMeterList";
+import { monolithStage } from "../components/MonolithStage";
 
 export async function LabView(data: DataSource): Promise<HTMLElement> {
   const jobs = await data.getJobs();
@@ -58,13 +59,15 @@ export async function LabView(data: DataSource): Promise<HTMLElement> {
   });
 
   return h("div", { className: "view lab-view" },
+    monolithStage(honest, lazy, h("div", { className: "monolith-title" },
+      h("p", { className: "eyebrow", text: "Post-quantum compute market · QoreChain" }),
+      h("h1", { id: "page-title", attrs: { tabindex: "-1" } },
+        "Don’t trust the answer.",
+        h("span", { className: "hero-title-accent", text: "Re-check it." }),
+      ),
+    )),
     h("section", { className: "hero" },
       h("div", { className: "hero-copy" },
-        h("p", { className: "eyebrow", text: "Post-quantum compute market · QoreChain" }),
-        h("h1", { id: "page-title", attrs: { tabindex: "-1" } },
-          "Don’t trust the answer.",
-          h("span", { className: "hero-title-accent", text: "Re-check it." }),
-        ),
         h("p", { className: "hero-lede", text: "Rent quantum compute without broadcasting your circuits or accepting results on faith. Hidden test circuits catch a provider that never ran the job." }),
         h("div", { className: "hero-actions" },
           h("button", {
