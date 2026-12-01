@@ -8,6 +8,7 @@ import { verdictPanel } from "../components/VerdictPanel";
 import { trapMeterList } from "../components/TrapMeterList";
 import { recheckPanel } from "../components/RecheckPanel";
 import { txTimeline } from "../components/TxTimeline";
+import { evmRegistryPanel } from "../components/EvmRegistryPanel";
 import { jobHeaderCopy } from "../lib/jobCopy";
 
 export async function JobDetailView(data: DataSource, jobId: string): Promise<HTMLElement> {
@@ -56,6 +57,7 @@ export async function JobDetailView(data: DataSource, jobId: string): Promise<HT
             job.settlementBatch ? h("div", {}, h("dt", { text: "Settlement batch" }), h("dd", { text: `#${job.settlementBatch.batchIndex} · ${job.settlementBatch.status}` })) : null,
           ),
         ),
+        evmRegistryPanel(job, data.mode),
         txTimeline(job, data.mode),
       ),
     ),
