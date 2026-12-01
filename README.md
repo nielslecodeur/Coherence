@@ -33,6 +33,7 @@ Built for QoreChain *Build Before Q-Day*, track **Protocol Builders**. Testnet `
 - **Commitment first.** The lab posts `SHA3-256(indices | secrets | salt)` before the job, so it cannot change its traps to get an honest provider slashed.
 - **Verdict.** The watchtower checks, in order: traps match the commitment and can be scored (otherwise the provider is paid); the provider's signature; valid counts; counts match the signed root; the threshold. It publishes a signed verdict and the revealed traps with Merkle proofs.
 - **Money.** A qledger-v1 escrow account per job (key held by the watchtower, decision D1). `pay`: price + bond to the provider. `slash`: price + bond to the lab. Withdrawals to QoreChain after the 1 h challenge window, with a Merkle proof and a verifiable settlement receipt.
+- **Verdicts on the EVM.** `VerdictRegistry` ([`packages/registry`](packages/registry)), deployed on QoreChain's EVM, rebuilds the signed bytes of each verdict, re-counts its traps and checks the watchtower's ML-DSA-87 signature with the `pqcVerify` precompile. A verdict its own numbers do not support (Lazy Q paid) is refused.
 - **Rollup fraud.** If the operator posts a wrong state root, the watchtower re-executes the inbox and sends a qledger fraud proof; QoreChain rejects the batch and slashes the operator's bond.
 
 ## Post-quantum at every layer
@@ -53,6 +54,7 @@ Built for QoreChain *Build Before Q-Day*, track **Protocol Builders**. Testnet `
 | Full flow on the mock chain (same qledger-v1 engine as QoreChain, real Qiskit runs) | **Works**: `node apps/api/src/cli.ts demo` |
 | Web app: Lab, providers, jobs, judge Re-check, receipts | **Works** on mock data |
 | On `qorechain-diana` | **Done**, rollup `coherence-diana`: Honest Q paid (traps 682/844/784), Lazy Q slashed (0/0/1), batches finalized, withdrawal paid once (the second attempt refused by the chain), settlement receipt VALID (altered: NOT VALID), a batch with a wrong root challenged and rejected. Hashes in [`docs/PROOF.md`](docs/PROOF.md) |
+| `VerdictRegistry` on the diana EVM | **Deployed** at `0x55a906e5721a3efaf3d215b842b6b94a7523b725`; both verdicts recorded, forged ones refused (see [`docs/PROOF.md`](docs/PROOF.md)) |
 | Real IBM hardware | Optional (`quantum/coherence_q/ibm.py`), not part of the claims |
 
 Every claim backed by a testnet transaction is listed in [`docs/PROOF.md`](docs/PROOF.md). Nothing in this repository presents mock data as on-chain.
@@ -103,6 +105,7 @@ Without these two values the API answers `503 misconfigured`: it never shows an 
 | `packages/types` | The shared contract: inbox posts, read model, API routes, fixtures |
 | `packages/verdict` | Pure TS: Merkle root of results, trap commitment, scoring, `recheck` (runs in the browser) |
 | `packages/chain` | QoreChain client (RDK 0.9.0) and in-memory mock, escrow transactions, ML-DSA keys, ML-KEM envelopes, chunked posts |
+| `packages/registry` | `VerdictRegistry.sol` (EVM): trap re-count + ML-DSA-87 check with `pqcVerify`; compiled with solc-js, tested in an in-process EVM |
 | `apps/api` | Job orchestrator, settlement watchtower, read model and HTTP API, CLI |
 | `apps/web` | The web app (Vite, no framework) |
 | `quantum` | Qiskit: disguised trap circuits, Honest Q / Lazy Q providers, IBM runner |
