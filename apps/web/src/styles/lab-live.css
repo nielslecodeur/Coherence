@@ -140,7 +140,12 @@
   }
 }
 
-/* Lab simulation: who acts at each step, and what it produced. */
+/* Lab simulation: who acts at each step, and what it produced. Arriving from the machine's screen,
+   the panel stops below the floating header. */
+.lab-sim {
+  scroll-margin-top: 6rem;
+}
+
 .lab-sim-steps li {
   justify-content: flex-start;
 }
