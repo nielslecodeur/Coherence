@@ -1,0 +1,189 @@
+/*
+ * "Spot the 3 hidden traps" on the monolith's CRT screen. Sizes follow the screen's width (cqw):
+ * the screen is a container (see .monolith-screen in sky.css).
+ */
+.trap-game {
+  pointer-events: auto;
+}
+
+/* On the Lab, the page containers sit above the machine: they let clicks through to the game,
+   while every real piece of content keeps its own. */
+.main-content:has(> .lab-view),
+.lab-view,
+.lab-intro {
+  pointer-events: none;
+}
+
+.lab-view > :not(.monolith-stage),
+.lab-intro > * {
+  pointer-events: auto;
+}
+
+.lab-view > .lab-intro {
+  pointer-events: none;
+}
+
+.trap-frame {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 90%;
+  gap: 1.7cqw;
+  justify-items: center;
+  text-align: center;
+}
+
+.trap-head {
+  font-size: 3.6cqw;
+}
+
+.trap-title {
+  color: var(--color-signal);
+  font-family: var(--font-mono);
+  font-size: 5.2cqw;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 2.4cqw color-mix(in srgb, var(--color-signal) 60%, transparent);
+}
+
+.trap-grid {
+  display: grid;
+  width: 100%;
+  gap: 2cqw;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.trap-tile {
+  display: grid;
+  min-height: 9.5cqw;
+  padding: 1cqw;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--color-screen-glow) 45%, transparent);
+  border-radius: 1.6cqw;
+  background: color-mix(in srgb, var(--color-screen-glow) 8%, transparent);
+  color: var(--color-screen-glow);
+  font-family: var(--font-mono);
+  font-size: 4.2cqw;
+  line-height: 1.1;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, transform 120ms ease;
+}
+
+.trap-tile:not(:disabled):hover {
+  border-color: var(--color-screen-glow);
+  background: color-mix(in srgb, var(--color-screen-glow) 18%, transparent);
+  transform: translateY(-1px);
+}
+
+.trap-tile:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 2px;
+}
+
+.trap-tile:disabled {
+  cursor: default;
+}
+
+.trap-tile.picked {
+  border-color: var(--color-screen-glow);
+  background: color-mix(in srgb, var(--color-screen-glow) 32%, transparent);
+  color: #06231f;
+}
+
+/* Revealed: the traps glow gold; the ones you missed burn red; wrong picks fade out. */
+.trap-tile.found {
+  border-color: var(--color-signal);
+  background: var(--color-signal);
+  color: #2a1a02;
+  box-shadow: 0 0 2.4cqw color-mix(in srgb, var(--color-signal) 70%, transparent);
+}
+
+.trap-tile.missed {
+  border: 2px solid color-mix(in srgb, var(--color-bad) 70%, var(--color-on-dark));
+  background: color-mix(in srgb, var(--color-bad) 30%, transparent);
+  color: var(--color-on-dark);
+}
+
+.trap-tile.wrong {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.trap-tile.plain {
+  opacity: 0.35;
+}
+
+.trap-tile-hits {
+  font-size: 3.2cqw;
+  font-weight: var(--weight-bold);
+}
+
+.trap-outcome {
+  display: grid;
+  gap: 1cqw;
+  justify-items: center;
+}
+
+.trap-outcome .screen-line,
+.trap-foot {
+  font-size: 3.6cqw;
+  white-space: normal;
+}
+
+.trap-verdict {
+  font-weight: var(--weight-bold);
+}
+
+.trap-verdict--pay {
+  color: var(--color-signal);
+}
+
+.trap-verdict--slash {
+  color: color-mix(in srgb, var(--color-bad) 55%, var(--color-on-dark));
+}
+
+.trap-next {
+  margin-top: 0.6cqw;
+  padding: 0.8cqw 3.2cqw;
+  border: 1px solid var(--color-screen-glow);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-screen-glow);
+  font-family: var(--font-mono);
+  font-size: 3.6cqw;
+  cursor: pointer;
+}
+
+.trap-next:hover {
+  background: color-mix(in srgb, var(--color-screen-glow) 18%, transparent);
+}
+
+.trap-small {
+  display: none;
+  position: relative;
+  z-index: 1;
+  margin: 0 8%;
+  color: var(--color-signal);
+  font-family: var(--font-mono);
+  font-size: 7cqw;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 0 0 2.4cqw color-mix(in srgb, var(--color-signal) 60%, transparent);
+}
+
+/* Too small to play with a finger (portrait phones): the screen shows the invitation only. */
+@container (max-width: 17rem) {
+  .trap-frame {
+    display: none;
+  }
+
+  .trap-small {
+    display: block;
+  }
+}
+
+@media (max-aspect-ratio: 3 / 4) {
+  .scene-art {
+    --hero-top: max(60vh, calc(100vh - var(--art-h) + 6vh));
+  }
+}

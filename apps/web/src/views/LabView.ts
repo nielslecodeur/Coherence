@@ -60,7 +60,7 @@ export async function LabView(data: DataSource): Promise<HTMLElement> {
   });
 
   return h("div", { className: "view lab-view" },
-    monolithStage(honest, lazy),
+    monolithStage(jobs),
     h("section", { className: "lab-intro", attrs: { "aria-labelledby": "page-title" } },
       h("p", { className: "eyebrow", text: "Post-quantum compute market · QoreChain" }),
       h("h1", { id: "page-title", attrs: { tabindex: "-1" } },
