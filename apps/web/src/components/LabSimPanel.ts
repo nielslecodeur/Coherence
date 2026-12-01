@@ -3,6 +3,7 @@ import { routeHref } from "../router";
 import { CIRCUIT_COUNT, canSend, togglePick, type LabMode } from "../data/lab/labClient";
 import { statusBadge } from "./StatusBadge";
 import type { SimRun, SimStep } from "@coherence/sim";
+import { SIM_PICKS_EVENT, parseSimPicks } from "../lib/simHandoff";
 
 /**
  * Lab simulation (every site, the public one included): the visitor plays the lab and runs a whole
@@ -53,6 +54,8 @@ export function labSimPanel(): HTMLElement {
   let run: SimRun | undefined;
   let running = false;
   let message = "";
+  /** Set when the picks came from the machine's screen. */
+  let handedOver = false;
 
   const render = () => {
     const go = h("button", {
@@ -84,8 +87,10 @@ export function labSimPanel(): HTMLElement {
         }),
       ),
       mode === "cheat" ? h("div", { className: "lab-live-cheat" },
-        h("p", { className: "lab-live-hint", text: "Pick the 3 circuits you really run; you invent the other 5. You are paid only if your 3 are exactly the hidden traps: 1 chance in 56." }),
-        circuitGrid(picks, undefined, running ? undefined : (index) => { picks = togglePick(picks, index); render(); }),
+        h("p", { className: "lab-live-hint", text: handedOver
+          ? `Your 3 picks from the machine's screen: C${picks.join(", C")}. This is a fresh job: its traps were hidden anew, and you will really run only those 3 circuits. Press Run.`
+          : "Pick the 3 circuits you really run; you invent the other 5. You are paid only if your 3 are exactly the hidden traps: 1 chance in 56." }),
+        circuitGrid(picks, undefined, running ? undefined : (index) => { picks = togglePick(picks, index); handedOver = false; render(); }),
       ) : null,
       h("div", { className: "recheck-actions" }, go),
       message ? h("p", { className: "lab-live-error", attrs: { role: "alert" }, text: message }) : null,
@@ -134,6 +139,21 @@ export function labSimPanel(): HTMLElement {
       render();
     }
   };
+
+  // The machine's screen hands over its 3 picks: switch to "try to cheat" with them, ready to run.
+  const onPicks = (event: Event) => {
+    if (!section.isConnected) { window.removeEventListener(SIM_PICKS_EVENT, onPicks); return; }
+    const given = parseSimPicks((event as CustomEvent).detail);
+    if (!given || running) return;
+    mode = "cheat";
+    picks = given;
+    handedOver = true;
+    run = undefined;
+    steps = [];
+    render();
+    section.querySelector<HTMLButtonElement>('[data-action="lab-sim-run"]')?.focus({ preventScroll: true });
+  };
+  window.addEventListener(SIM_PICKS_EVENT, onPicks);
 
   render();
   return section;

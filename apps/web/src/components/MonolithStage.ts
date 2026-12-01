@@ -2,13 +2,15 @@ import type { JobView } from "@coherence/types";
 import monolith from "../assets/monolith.jpg";
 import { h } from "../lib/dom";
 import { PICKS, guessOdds, roundFrom, scoreGuess, togglePick, type TrapRound } from "../lib/trapGame";
+import { sendPicksToSim } from "../lib/simHandoff";
 
 /**
  * The sealed machine, laid exactly over the site's backdrop (the same painting without it):
  * a quantum computer nobody can look inside. Scrolling dissolves it, leaving the empty landscape.
  * Its screen is a game on real Diana jobs: "Spot the 3 hidden traps". The visitor guesses like a
  * provider that skips work would have to; then the screen reveals the traps (published on chain),
- * the shots each trap got and the provider's verdict.
+ * the shots each trap got and the provider's verdict. "Now cheat for real" hands the same 3 picks to
+ * the Lab simulation below (a fresh job with new hidden traps, run with the real cryptography).
  */
 const PROVIDER_NAMES: Record<string, string> = { "honest-q": "Honest Q", "lazy-q": "Lazy Q" };
 
@@ -49,6 +51,8 @@ function trapGame(rounds: TrapRound[]): HTMLElement {
     });
 
     const next = h("button", { className: "trap-next", text: "Next job ›", attrs: { type: "button" } });
+    const cheat = h("button", { className: "trap-next trap-cta", text: "Now cheat for real ›", attrs: { type: "button", "data-action": "trap-to-sim" } });
+    cheat.addEventListener("click", () => sendPicksToSim(picks));
     next.addEventListener("click", () => {
       index = (index + 1) % rounds.length;
       picks = [];
@@ -64,7 +68,7 @@ function trapGame(rounds: TrapRound[]): HTMLElement {
         h("span", { className: "screen-line", text: result.wouldBePaid ? "Running only those 3 would get paid." : "Running only those 3 → caught, slashed." }),
         h("span", { className: `screen-line trap-verdict trap-verdict--${round.settlement}` },
           `${provider}: ${round.traps.map((trap) => round.hits[trap]).join(" · ")} /${round.shots} → ${round.settlement === "pay" ? "PAY ✓" : "SLASH ×"}`),
-        next,
+        h("div", { className: "trap-actions" }, cheat, next),
       ) : h("span", { className: "screen-line screen-line--dim trap-foot", text: `${picks.length}/3 picked · all 3 by luck: 1 in ${guessOdds(round.circuitCount)}` }),
     ));
   };

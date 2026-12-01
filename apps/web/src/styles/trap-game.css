@@ -154,6 +154,19 @@
   cursor: pointer;
 }
 
+.trap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.6cqw;
+}
+
+.trap-cta {
+  border-color: var(--color-signal);
+  color: var(--color-signal);
+  font-weight: var(--weight-bold);
+}
+
 .trap-next:hover {
   background: color-mix(in srgb, var(--color-screen-glow) 18%, transparent);
 }
