@@ -54,3 +54,16 @@ pnpm --filter @coherence/web build
 ```
 
 The UI uses semantic vanilla TypeScript DOM, a single h1 per view, labelled regions, visible focus states, text and icons in addition to status colours, and responsive trap tables. Styles outside `tokens.css` consume design tokens rather than literal pixel or colour values.
+
+## Verdict on the EVM (diana)
+
+In diana mode, the job page reads `recorded(jobId)` from Dev A's `VerdictRegistry` (`0x55a906e5721a3efaf3d215b842b6b94a7523b725`, diana EVM, chain id 9800). This is a plain `eth_call` to `https://evm-testnet.qore.host` (CORS open), with no wallet and no EVM library. Before recording a verdict, the contract recounts the traps and checks the watchtower's ML-DSA-87 signature with the `pqcVerify` precompile. The badge reads **Verified on the EVM** only when the record exists and agrees with the page's verdict (pay or slash, and the lowest trap rate). Otherwise it reads **Mismatch**, **Not recorded** or **Could not read**. Override with `VITE_VERDICT_REGISTRY` and `VITE_EVM_RPC`.
+
+To show the real diana data locally, the watchtower config is public in `docs/diana/watchtower.json`:
+
+```sh
+export WATCHTOWER_ADDRESS=$(node -p 'require("./docs/diana/watchtower.json").watchtowerAddress')
+export WATCHTOWER_DSA_PUBKEY=$(node -p 'require("./docs/diana/watchtower.json").watchtowerDsaPublicKey')
+QORE_MODE=diana QORE_ROLLUP_ID=coherence-diana node apps/api/src/server.ts &
+VITE_QORE_MODE=diana pnpm --filter @coherence/web dev
+```
