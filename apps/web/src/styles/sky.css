@@ -150,11 +150,11 @@ body {
 
 /* Full width; its top sits low enough to leave the headline in open sky. Both layers share it. */
 .scene-art {
-  --art-w: max(100vw, 150vh);
+  --art-w: max(100vw, calc(100vh * 2752 / 1536));
   --art-h: calc(var(--art-w) * 1536 / 2752);
   /* At the top of the Lab: low, leaving open sky for the headline. Once scrolled (and on every
      other page): the whole landscape, island at the bottom of the screen. */
-  --hero-top: max(45vh, calc(100vh - var(--art-h) + 6vh));
+  --hero-top: 0px;
   --settled-top: calc(100vh - var(--art-h));
   position: absolute;
   top: calc(var(--hero-top) * (1 - var(--stage-progress)) + var(--settled-top) * var(--stage-progress));
@@ -162,8 +162,8 @@ body {
   width: var(--art-w);
   aspect-ratio: 2752 / 1536;
   transform: translateX(-50%);
-  -webkit-mask-image: linear-gradient(180deg, var(--color-transparent) 0%, var(--paper-ink) 30%);
-  mask-image: linear-gradient(180deg, var(--color-transparent) 0%, var(--paper-ink) 30%);
+  -webkit-mask-image: linear-gradient(180deg, var(--color-transparent) 0%, var(--paper-ink) 7%);
+  mask-image: linear-gradient(180deg, var(--color-transparent) 0%, var(--paper-ink) 7%);
 }
 
 /* The machine dissolves out of the landscape. */
@@ -255,20 +255,20 @@ body {
   display: flex;
   min-height: calc(100svh - 5.5rem);
   flex-direction: column;
-  align-items: center;
-  padding-top: clamp(var(--space-6), 6vh, var(--space-10));
-  text-align: center;
+  align-items: flex-start;
+  padding-top: clamp(var(--space-6), 8vh, var(--space-12, 4rem));
+  text-align: left;
+}
+
+/* The headline lives in the open sky left of the machine (which sits at 43-74% of the width). */
+.lab-intro > :not(.monolith-credit) {
+  max-width: min(32rem, 36vw);
 }
 
 .lab-intro h1 {
-  max-width: 16ch;
-  font-size: clamp(2.5rem, 6.2vw, 5.75rem);
+  font-size: clamp(2.5rem, 4.6vw, 5rem);
   line-height: var(--line-tight);
-  text-shadow: 0 0.1em 0.6em var(--sky);
-}
-
-.lab-intro .hero-title-accent {
-  margin-inline: auto;
+  text-shadow: 0 0.1em 0.6em var(--sky-deep);
 }
 
 .lab-intro .hero-title-accent::after {
@@ -276,14 +276,18 @@ body {
 }
 
 .lab-intro .hero-lede {
-  max-width: 42rem;
   margin-block: var(--space-5) var(--space-6);
   color: var(--color-on-dark);
-  text-shadow: 0 0 1.5em var(--sky);
+  text-shadow: 0 0 1.2em var(--sky-deep), 0 0 0.3em var(--sky-deep);
 }
 
-.lab-intro .hero-actions {
-  justify-content: center;
+/* A sky veil on the left of the machine, so the headline reads over the clouds; it leaves with the machine. */
+.monolith-stage::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--sky-deep) 78%, var(--color-transparent)) 0%, color-mix(in srgb, var(--sky-deep) 45%, var(--color-transparent)) 30%, var(--color-transparent) 44%);
+  content: "";
 }
 
 .lab-intro .monolith-credit {
@@ -356,6 +360,30 @@ body {
   .scene-art {
     --art-w: max(100vw, 115vh);
     --hero-top: max(52vh, calc(100vh - var(--art-h) + 6vh));
+    -webkit-mask-image: linear-gradient(180deg, var(--color-transparent) 0%, var(--paper-ink) 30%);
+    mask-image: linear-gradient(180deg, var(--color-transparent) 0%, var(--paper-ink) 30%);
+  }
+
+  /* Portrait: the machine sits low, the headline is centred above it. */
+  .lab-intro {
+    align-items: center;
+    text-align: center;
+  }
+
+  .lab-intro > :not(.monolith-credit) {
+    max-width: none;
+  }
+
+  .lab-intro .hero-title-accent {
+    margin-inline: auto;
+  }
+
+  .lab-intro .hero-actions {
+    justify-content: center;
+  }
+
+  .monolith-stage::before {
+    display: none;
   }
 
   .lab-intro .monolith-credit {
