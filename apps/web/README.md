@@ -31,7 +31,7 @@ QORE_MODE=diana QORE_ROLLUP_ID=coherence-diana node apps/api/src/server.ts
 VITE_QORE_MODE=diana pnpm --filter @coherence/web dev
 ```
 
-In production, serve the built app and the API behind one origin. The web app holds no private key and never sends a transaction: the Lab is **read-only** in every mode and links to jobs created by the CLI (`apps/api/src/cli.ts job`).
+In production, serve the built app and the API behind one origin. The web app holds no private key and never sends a transaction: real jobs come from the CLI (`apps/api/src/cli.ts job`) or, in a local demo only, from the Lab live panel (see the root README). The Lab simulation runs on every site and sends nothing.
 
 ## Settlement receipt
 
