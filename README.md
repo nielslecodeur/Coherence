@@ -33,7 +33,7 @@ Every transaction behind these pages is listed, with explorer links, in [`docs/P
 | Lab live: send a real job from the web | **Works** as a local demo (it signs with the team's keys). A real "try to cheat" job was caught on Diana: it missed trap 6, so it was slashed in 76 s. See [`docs/PROOF.md`](docs/PROOF.md) |
 | `VerdictRegistry` on the diana EVM | **Deployed** at `0x55a906e5721a3efaf3d215b842b6b94a7523b725`. Both verdicts are recorded and forged ones are refused |
 | Full flow on the mock chain (same qledger-v1 engine, real Qiskit runs) | **Works**: `node apps/api/src/cli.ts demo` |
-| Real IBM hardware | Optional (`quantum/coherence_q/ibm.py`), not part of the claims |
+| **Real IBM quantum hardware** | **Done.** A job ran on `ibm_kingston` (IBM Heron, 156 qubits): the hidden traps got 769, 893 and 824 right out of 1,000. Its answers were judged on diana (pay) and recorded on the EVM. See [`docs/PROOF.md`](docs/PROOF.md) |
 
 What the Diana run shows:
 - Honest Q was paid (traps 682/844/784 of 1,000) and Lazy Q was slashed (0/0/1).
@@ -174,14 +174,14 @@ The Lab then shows **Play the lab. Send a real job.** Choose Honest Q, Lazy Q, o
 2. Trap disguise is heuristic: it makes cheating harder, not impossible.
 3. Large circuits are checked statistically, through the traps of the same job.
 4. The trap verdict is enforced by the watchtower's escrow key and verifiable by anyone afterwards, **not** by the chain. The chain enforces balances, batches, fraud proofs and withdrawals. The `VerdictRegistry` adds an on-chain check of each verdict's numbers and signature, but it does not move the escrow.
-5. Honest Q runs on a noise model of an IBM Heron processor, not on hardware.
+5. Honest Q runs on a noise model of an IBM Heron processor, except one job whose answers came from the real `ibm_kingston` processor: that run was replayed as Honest Q's answers, not sent by the provider live.
 
 Details in [`docs/threat-model.md`](docs/threat-model.md). How AI was used: [`AI_USAGE.md`](AI_USAGE.md).
 
 ## What's next
 
 - **A STARK proof of the verdict**: prove "these signed results pass the committed traps" without revealing the traps, so the watchtower no longer has to be trusted. It has to be a STARK (hash-based): the usual SNARKs rest on elliptic curves, which a quantum computer breaks.
-- **Real quantum hardware**: the IBM runner exists (`quantum/coherence_q/ibm.py`); queue times kept it out of the demo.
+- **More real quantum hardware**: one job already ran on `ibm_kingston`; next, providers that answer straight from the hardware instead of a replayed run.
 - **Provider-side escrow check**: the watchtower attests each job's escrow account before the provider bonds.
 - **A hosted live lab** with dedicated, capped accounts, and a Content-Security-Policy on the site.
 
