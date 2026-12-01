@@ -96,14 +96,20 @@ export function monolithStage(jobs: JobView[]): HTMLElement {
   );
 
   let pending = false;
+  let mounted = false;
+  let waited = 0;
   const update = () => {
     pending = false;
     const root = document.documentElement;
     if (!stage.isConnected) {
+      // The Lab is still loading its data: not on the page yet, try again next frame.
+      if (!mounted && ++waited < 600) { requestAnimationFrame(update); return; }
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("hashchange", onScroll);
       root.style.removeProperty("--stage-progress");
       return;
     }
+    mounted = true;
     const progress = stageProgress(window.scrollY, window.innerHeight);
     root.style.setProperty("--stage-progress", progress.toFixed(3));
     // Once the machine has faded, its screen must not catch clicks or focus behind the content.

@@ -25,7 +25,7 @@ function jobCard(job: JobView, provider?: ProviderView): HTMLElement {
           h("span", { className: `provider-avatar provider-avatar--${job.providerId}`, text: job.providerId === "lazy-q" ? "LQ" : "HQ", attrs: { "aria-hidden": "true" } }),
           h("div", {},
             h("h2", { text: provider?.name ?? job.providerId }),
-            h("p", { text: job.backend ? formatBackend(job.backend) : "Waiting for backend response" }),
+            h("p", { text: job.backend ? formatBackend(job.backend) : "Quantum result pending" }),
           ),
         ),
         codeValue(shortHash(job.jobId), `Job ${job.jobId}`),
