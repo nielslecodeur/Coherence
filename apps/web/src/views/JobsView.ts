@@ -88,7 +88,7 @@ export async function JobsView(data: DataSource): Promise<HTMLElement> {
       data.mode === "mock"
         ? "Compare providers, inspect the hidden-test evidence and follow each settlement. The mock ledger derives its verdicts from real simulator outputs."
         : "Compare providers, inspect the hidden-test evidence and follow each settlement in the Diana testnet read model.",
-      link("New demo job", "#/lab", "button button--primary"),
+      link("Back to the lab", "#/lab", "button button--primary"),
     ),
     h("section", { className: "jobs-ledger", attrs: { "aria-label": "Quantum compute jobs" } },
       h("div", { className: "ledger-toolbar" }, filterBar, count),

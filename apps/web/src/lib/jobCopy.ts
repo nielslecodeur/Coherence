@@ -1,22 +1,28 @@
 import type { JobStatus } from "@coherence/types";
 
+/** Paid / slashed in the past tense only once the settlement batch is final on QoreChain. */
+function isFinal(job: JobCopyState): boolean {
+  const status = job.settlementBatch?.status.toLowerCase() ?? "";
+  return status.includes("final") && !status.includes("reject");
+}
+
 /** The read-model fields needed for truthful status and settlement copy. */
 export interface JobCopyState {
   status: JobStatus;
   verdict?: { pass: boolean };
-  settlementBatch?: unknown;
+  settlementBatch?: { status: string };
 }
 
 export function verdictCopy(job: JobCopyState, providerName: string, totalAmount: string): { title: string; detail: string } {
   if (!job.verdict) throw new Error("Verdict copy requires a published verdict");
-  const settled = job.settlementBatch !== undefined;
+  const settled = isFinal(job);
   if (job.verdict.pass) {
     return settled ? {
       title: "Work verified. Provider paid.",
       detail: `${totalAmount} released to the provider: job price plus returned bond.`,
     } : {
       title: "Work verified. Payment ordered.",
-      detail: `${totalAmount} to be released to the provider: job price plus returned bond. The transfer is not yet included in a settlement batch.`,
+      detail: `${totalAmount} to be released to the provider: job price plus returned bond. The transfer is not yet in a final settlement batch.`,
     };
   }
   return settled ? {
@@ -24,13 +30,13 @@ export function verdictCopy(job: JobCopyState, providerName: string, totalAmount
     detail: `${totalAmount} returned to the lab: refused job price plus ${providerName}’s slashed bond.`,
   } : {
     title: "Payment refused. Bond slash ordered.",
-    detail: `${totalAmount} marked for return to the lab: refused job price plus ${providerName}’s bond. The transfer is not yet included in a settlement batch.`,
+    detail: `${totalAmount} marked for return to the lab: refused job price plus ${providerName}’s bond. The transfer is not yet in a final settlement batch.`,
   };
 }
 
 export function jobHeaderCopy(job: JobCopyState, providerName: string): { title: string; lede: string } {
   if (job.verdict) {
-    const settled = job.settlementBatch !== undefined;
+    const settled = isFinal(job);
     if (job.verdict.pass) {
       return {
         title: `${providerName} passed the traps.`,

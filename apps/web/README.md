@@ -20,9 +20,24 @@ Vite serves the app on `http://localhost:5173` by default. The hash routes are:
 
 ## Data modes
 
-The default is `VITE_QORE_MODE=mock`. The mock source derives its jobs from the real simulator run fixtures in `packages/types/fixtures/runs/`, using `@coherence/verdict` for commitments, Merkle proofs, scores, and verdicts. It sends no transaction. Transaction references, signatures, and receipts are explicitly marked as mock; a mock receipt is not chain-verified.
+The default is `VITE_QORE_MODE=mock`. The mock source serves the **same read-model fixtures as the API in mock mode** (`packages/types/fixtures/{providers,jobs,rollup}.json`, built by `scripts/build-fixtures.mjs` from the real Qiskit runs). `test/parity.test.ts` starts the API with `QORE_MODE=mock` and checks that both return identical providers, jobs, rollup and receipt identity. Mock transaction references are never rendered as explorer links, and a mock receipt is never verified.
 
-After Dev A exposes the read API, set `VITE_QORE_MODE=diana` in a local, uncommitted `.env`. The views remain unchanged: `ApiDataSource` reads the five same-origin routes under `/api` (`providers`, `jobs`, `jobs/:id`, `receipts/:batchIndex`, and `rollup`). The web app contains no private keys and submits no chain transaction.
+`VITE_QORE_MODE=diana` reads the API under same-origin `/api`. In development and `vite preview`, Vite proxies `/api` to `http://localhost:8787` (override with `COHERENCE_API_URL`). Two processes:
+
+```sh
+# real testnet data (Dev A's API; needs the watchtower config, see the root README)
+QORE_MODE=diana QORE_ROLLUP_ID=coherence-diana node apps/api/src/server.ts
+# or deterministic fixtures, no funds or network: QORE_MODE=mock node apps/api/src/server.ts
+VITE_QORE_MODE=diana pnpm --filter @coherence/web dev
+```
+
+In production, serve the built app and the API behind one origin. The web app holds no private key and never sends a transaction: the Lab is **read-only** in every mode and links to jobs created by the CLI (`apps/api/src/cli.ts job`).
+
+## Settlement receipt
+
+On `#/receipts/:batchIndex` in diana mode the browser verifies the receipt itself with the RDK's `verifySettlementReceipt` in **chain** mode (lazy-loaded, public testnet REST API, CORS open). It re-reads the rollup's layer, the batch's state root, the anchor and the creator's ML-DSA-87 key. Only a full match shows **VALID**. **Test with an altered state root** must show **NOT VALID**. A mock receipt, a missing receipt, a receipt for another batch or rollup, or a network failure is shown as unverified or as an error, never as VALID. The real batch 1 receipt is in `test/fixtures/diana-receipt-batch1.json`; `COHERENCE_LIVE_DIANA=1 pnpm --filter @coherence/web test` verifies it against the chain.
+
+The job timeline marks a settlement as finalized only when its batch is final. A transfer without a batch, a batch still in its challenge window, a challenged batch and a rejected batch are each shown differently.
 
 ## Re-check
 

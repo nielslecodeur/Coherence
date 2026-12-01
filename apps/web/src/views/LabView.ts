@@ -1,19 +1,29 @@
 import type { DataSource } from "../data";
 import { arrowLink, h } from "../lib/dom";
 import { routeHref } from "../router";
+import { formatBps } from "../lib/format";
+import { trapTotals } from "../components/TrapMeterList";
 
 export async function LabView(data: DataSource): Promise<HTMLElement> {
   const jobs = await data.getJobs();
-  const honest = jobs.find((job) => job.providerId === "honest-q" && job.status === "final");
-  const lazy = jobs.find((job) => job.providerId === "lazy-q" && job.status === "final");
-  if (!honest || !lazy) throw new Error("The demo needs one final Honest Q job and one final Lazy Q job");
+  // Prefer a final job, else any job with a published verdict: the Lab only links to existing evidence.
+  const pick = (providerId: string) => jobs.find((job) => job.providerId === providerId && job.status === "final" && job.verdict) ??
+    jobs.find((job) => job.providerId === providerId && job.verdict);
+  const honest = pick("honest-q");
+  const lazy = pick("lazy-q");
+  if (!honest?.verdict || !lazy?.verdict) throw new Error("The demo needs a judged Honest Q job and a judged Lazy Q job");
+  const honestTotals = trapTotals(honest.verdict.traps);
+  const lazyTotals = trapTotals(lazy.verdict.traps);
+  const diana = data.mode === "diana";
 
   const form = h("form", { className: "lab-form", attrs: { "aria-labelledby": "lab-form-title" } },
     h("div", { className: "lab-form-heading" },
       h("span", { className: "step-number", text: "01" }),
       h("div", {},
-        h("h2", { text: "Preview a verified job", id: "lab-form-title" }),
-        h("p", { text: "Choose the provider for this pre-computed demo run." }),
+        h("h2", { text: "Open a judged job", id: "lab-form-title" }),
+        h("p", { text: diana
+          ? "Pick a provider to open the evidence of its job on qorechain-diana."
+          : "Pick a provider to open the evidence of its pre-computed demo job." }),
       ),
     ),
     h("fieldset", { className: "provider-choice" },
@@ -34,8 +44,10 @@ export async function LabView(data: DataSource): Promise<HTMLElement> {
       h("div", {}, h("dt", { text: "Hidden traps" }), h("dd", { text: "3 Bernstein-Vazirani circuits" })),
       h("div", {}, h("dt", { text: "Shots per circuit" }), h("dd", { text: "1,000" })),
     ),
-    h("button", { className: "button button--primary button--full", text: "Seal & preview job", attrs: { type: "submit", "data-action": "preview-job" } }),
-    h("p", { className: "form-disclaimer", text: "Demo preview only. Circuits and results come from real local simulator fixtures; chain references are mock and no transaction is sent." }),
+    h("button", { className: "button button--primary button--full", text: "Open the job’s evidence", attrs: { type: "submit", "data-action": "open-job" } }),
+    h("p", { className: "form-disclaimer", text: diana
+      ? "Read-only. These jobs were sealed, run and settled on qorechain-diana by the Coherence CLI (apps/api/src/cli.ts job). This page never signs or sends a transaction."
+      : "Read-only mock. Circuits and results come from real local simulator runs; chain references are mock. This page never signs or sends a transaction; jobs are created by the Coherence CLI." }),
   );
 
   form.addEventListener("submit", (event) => {
@@ -73,15 +85,15 @@ export async function LabView(data: DataSource): Promise<HTMLElement> {
         h("div", { className: "lab-window-bar" },
           h("span", { className: "window-dots", text: "● ● ●", attrs: { "aria-hidden": "true" } }),
           h("span", { text: "COHERENCE / LAB_01" }),
-          h("span", { className: "lab-live", text: "READY" }),
+          h("span", { className: "lab-live", text: diana ? "DIANA · READ-ONLY" : "MOCK · READ-ONLY" }),
         ),
         h("div", { className: "lab-window-body" }, form),
       ),
     ),
     h("section", { className: "proof-strip", attrs: { "aria-label": "Measured demo parameters" } },
-      h("div", { className: "proof-stat" }, h("strong", { text: "78.03%" }), h("span", { text: "Honest Q aggregate trap accuracy" })),
-      h("div", { className: "proof-stat" }, h("strong", { text: "1 / 3,000" }), h("span", { text: "Lazy Q correct hidden-trap shots" })),
-      h("div", { className: "proof-stat" }, h("strong", { text: "30%" }), h("span", { text: "Required on every hidden trap" })),
+      h("div", { className: "proof-stat" }, h("strong", { text: formatBps(honestTotals.rateBps) }), h("span", { text: "Honest Q aggregate trap accuracy" })),
+      h("div", { className: "proof-stat" }, h("strong", { text: `${lazyTotals.hits.toLocaleString("en-US")} / ${lazyTotals.shots.toLocaleString("en-US")}` }), h("span", { text: "Lazy Q correct hidden-trap shots" })),
+      h("div", { className: "proof-stat" }, h("strong", { text: formatBps(honest.verdict.thresholdBps) }), h("span", { text: "Required on every hidden trap" })),
       h("div", { className: "proof-stat" }, h("strong", { text: "0" }), h("span", { text: "Trusted provider promises" })),
     ),
     h("section", { className: "protocol-section", attrs: { "aria-labelledby": "protocol-title" } },
