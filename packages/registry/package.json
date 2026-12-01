@@ -10,8 +10,10 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@coherence/chain": "workspace:*",
     "@coherence/types": "workspace:*",
     "@coherence/verdict": "workspace:*",
+    "@cosmjs/stargate": "0.39.0",
     "@noble/hashes": "^2.4.0",
     "@noble/post-quantum": "^0.7.1",
     "@qorechain/evm": "0.14.0",

@@ -239,12 +239,18 @@ importers:
 
   packages/registry:
     dependencies:
+      '@coherence/chain':
+        specifier: workspace:*
+        version: link:../chain
       '@coherence/types':
         specifier: workspace:*
         version: link:../types
       '@coherence/verdict':
         specifier: workspace:*
         version: link:../verdict
+      '@cosmjs/stargate':
+        specifier: 0.39.0
+        version: 0.39.0
       '@noble/hashes':
         specifier: ^2.4.0
         version: 2.4.0
