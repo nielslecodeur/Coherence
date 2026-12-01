@@ -1,38 +1,77 @@
 import type { JobView } from "@coherence/types";
 import monolith from "../assets/monolith.jpg";
 import { h } from "../lib/dom";
+import { PICKS, guessOdds, roundFrom, scoreGuess, togglePick, type TrapRound } from "../lib/trapGame";
 
 /**
  * The sealed machine, laid exactly over the site's backdrop (the same painting without it):
- * a quantum computer nobody can look inside. Scrolling dissolves it, leaving the empty landscape. Its screen shows what Coherence lets anyone do: re-count the hidden traps.
+ * a quantum computer nobody can look inside. Scrolling dissolves it, leaving the empty landscape.
+ * Its screen is a game on real Diana jobs: "Spot the 3 hidden traps". The visitor guesses like a
+ * provider that skips work would have to; then the screen reveals the traps (published on chain),
+ * the shots each trap got and the provider's verdict.
  */
-interface ScreenFrame {
-  provider: string;
-  jobId: string;
-  traps: string;
-  verdict: "PAY" | "SLASH";
+const PROVIDER_NAMES: Record<string, string> = { "honest-q": "Honest Q", "lazy-q": "Lazy Q" };
+
+function shortId(jobId: string): string {
+  return `${jobId.slice(0, 4)}…${jobId.slice(-4)}`;
 }
 
-function frameFor(job: JobView, provider: string): ScreenFrame | null {
-  if (!job.verdict) return null;
-  return {
-    provider,
-    jobId: `${job.jobId.slice(0, 4)}…${job.jobId.slice(-4)}`,
-    traps: job.verdict.traps.map((trap) => trap.hits).join(" · "),
-    verdict: job.verdict.settlement === "pay" ? "PAY" : "SLASH",
+function trapGame(rounds: TrapRound[]): HTMLElement {
+  const screen = h("div", { className: "monolith-screen trap-game", attrs: { role: "group", "aria-label": "Game: spot the 3 hidden traps" } });
+  let index = 0;
+  let picks: number[] = [];
+  let revealed = false;
+
+  const render = () => {
+    const round = rounds[index];
+    const result = revealed ? scoreGuess(round, picks) : undefined;
+    const provider = PROVIDER_NAMES[round.providerId] ?? round.providerId;
+    const tiles = Array.from({ length: round.circuitCount }, (_, circuit) => {
+      const picked = picks.includes(circuit);
+      const trap = round.traps.includes(circuit);
+      const state = !revealed ? (picked ? "picked" : "") :
+        trap && picked ? "found" : trap ? "missed" : picked ? "wrong" : "plain";
+      const label = !revealed ? `Circuit ${circuit}${picked ? ", picked" : ""}` :
+        `Circuit ${circuit}: ${trap ? `hidden trap, ${round.hits[circuit]} of ${round.shots} shots right` : "real workload"}${picked ? ", you picked it" : ""}`;
+      const tile = h("button", {
+        className: `trap-tile ${state}`,
+        attrs: { type: "button", "aria-pressed": picked ? "true" : "false", "aria-label": label, disabled: revealed },
+      },
+        h("span", { className: "trap-tile-name", text: `C${circuit}` }),
+        revealed && trap ? h("span", { className: "trap-tile-hits", text: String(round.hits[circuit]) }) : null,
+      );
+      tile.addEventListener("click", () => {
+        picks = togglePick(picks, circuit, round.circuitCount);
+        if (picks.length === PICKS) revealed = true;
+        render();
+      });
+      return tile;
+    });
+
+    const next = h("button", { className: "trap-next", text: "Next job ›", attrs: { type: "button" } });
+    next.addEventListener("click", () => {
+      index = (index + 1) % rounds.length;
+      picks = [];
+      revealed = false;
+      render();
+    });
+
+    screen.replaceChildren(h("p", { className: "trap-small", text: "Spot the 3 hidden traps · open on a wider screen" }), h("div", { className: "trap-frame" },
+      h("span", { className: "screen-line screen-line--dim trap-head", text: `$ job ${shortId(round.jobId)} · ${round.circuitCount} circuits, sealed` }),
+      h("strong", { className: "trap-title", text: revealed ? (result!.found.length === PICKS ? `All 3! Odds: 1 in ${guessOdds(round.circuitCount)}.` : `You found ${result!.found.length} of 3 traps.`) : "Spot the 3 hidden traps" }),
+      h("div", { className: "trap-grid" }, ...tiles),
+      revealed && result ? h("div", { className: "trap-outcome", attrs: { "aria-live": "polite" } },
+        h("span", { className: "screen-line", text: result.wouldBePaid ? "Running only those 3 would get paid." : "Running only those 3 → caught, slashed." }),
+        h("span", { className: `screen-line trap-verdict trap-verdict--${round.settlement}` },
+          `${provider}: ${round.traps.map((trap) => round.hits[trap]).join(" · ")} /${round.shots} → ${round.settlement === "pay" ? "PAY ✓" : "SLASH ×"}`),
+        next,
+      ) : h("span", { className: "screen-line screen-line--dim trap-foot", text: `${picks.length}/3 picked · all 3 by luck: 1 in ${guessOdds(round.circuitCount)}` }),
+    ));
   };
-}
 
-function screenContent(frame: ScreenFrame): HTMLElement[] {
-  return [
-    h("span", { className: "screen-line screen-line--dim", text: "$ coherence recheck" }),
-    h("span", { className: "screen-line screen-line--detail", text: `${frame.provider} · ${frame.jobId}` }),
-    h("span", { className: "screen-line screen-line--detail", text: `traps ${frame.traps} /1000` }),
-    h("span", { className: `screen-verdict screen-verdict--${frame.verdict === "PAY" ? "pay" : "slash"}`, text: `${frame.verdict} ${frame.verdict === "PAY" ? "✓" : "×"}` }),
-  ];
+  render();
+  return screen;
 }
-
-const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** 0 at the top of the page, 1 once the reader has scrolled most of a screen. */
 export function stageProgress(scrollY: number, viewportHeight: number): number {
@@ -40,27 +79,17 @@ export function stageProgress(scrollY: number, viewportHeight: number): number {
   return Math.min(1, Math.max(0, scrollY / (viewportHeight * 0.6)));
 }
 
-export function monolithStage(honest: JobView, lazy: JobView): HTMLElement {
-  const frames = [frameFor(honest, "honest-q"), frameFor(lazy, "lazy-q")].filter((frame): frame is ScreenFrame => frame !== null);
-  const screen = h("div", { className: "monolith-screen" });
-  let index = 0;
-  const show = () => screen.replaceChildren(h("div", { className: "screen-frame" }, ...screenContent(frames[index])));
-  if (frames.length) show();
+export function monolithStage(jobs: JobView[]): HTMLElement {
+  // Honest first, then the slashed ones: the contrast is the lesson.
+  const rounds = jobs.map(roundFrom).filter((round): round is TrapRound => round !== null)
+    .sort((a, b) => (a.settlement === b.settlement ? 0 : a.settlement === "pay" ? -1 : 1));
 
-  const stage = h("div", { className: "monolith-stage", attrs: { "aria-hidden": "true" } },
+  const stage = h("div", { className: "monolith-stage" },
     h("div", { className: "scene-art monolith-art" },
-      h("img", { className: "scene-media", attrs: { src: monolith, alt: "", decoding: "async", fetchpriority: "high" } }),
-      screen,
+      h("img", { className: "scene-media", attrs: { src: monolith, alt: "", decoding: "async", fetchpriority: "high", "aria-hidden": "true" } }),
+      rounds.length ? trapGame(rounds) : h("div", { className: "monolith-screen", attrs: { "aria-hidden": "true" } }),
     ),
   );
-
-  if (frames.length > 1 && !reducedMotion()) {
-    const timer = setInterval(() => {
-      if (!stage.isConnected) { clearInterval(timer); return; }
-      index = (index + 1) % frames.length;
-      show();
-    }, 3200);
-  }
 
   let pending = false;
   const update = () => {
@@ -71,7 +100,10 @@ export function monolithStage(honest: JobView, lazy: JobView): HTMLElement {
       root.style.removeProperty("--stage-progress");
       return;
     }
-    root.style.setProperty("--stage-progress", stageProgress(window.scrollY, window.innerHeight).toFixed(3));
+    const progress = stageProgress(window.scrollY, window.innerHeight);
+    root.style.setProperty("--stage-progress", progress.toFixed(3));
+    // Once the machine has faded, its screen must not catch clicks or focus behind the content.
+    stage.inert = progress > 0.5;
   };
   const onScroll = () => {
     if (!pending) { pending = true; requestAnimationFrame(update); }
