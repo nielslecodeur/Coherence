@@ -1,6 +1,7 @@
 import type { DataMode } from "../data";
 import type { Route } from "../router";
 import { h, link } from "../lib/dom";
+import landscape from "../assets/landscape.jpg";
 
 const NAV_ITEMS = [
   { name: "lab", label: "Lab", href: "#/lab" },
@@ -61,7 +62,14 @@ export function mountLayout(root: HTMLElement, mode: DataMode): Layout {
     ),
   );
 
-  root.replaceChildren(header, main, footer);
+  // The painting is the site's backdrop (the Lab lays the monolith over it; see MonolithStage).
+  const scene = h("div", { className: "scene", attrs: { "aria-hidden": "true" } },
+    h("div", { className: "scene-art" },
+      h("img", { className: "scene-media", attrs: { src: landscape, alt: "", decoding: "async" } }),
+    ),
+  );
+
+  root.replaceChildren(scene, header, main, footer);
 
   return {
     main,

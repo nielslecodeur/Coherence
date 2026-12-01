@@ -3,9 +3,8 @@ import monolith from "../assets/monolith.jpg";
 import { h } from "../lib/dom";
 
 /**
- * The sealed machine, inlaid in the page: a quantum computer nobody can look inside. It sits
- * behind the content, its top dissolving into the page's sky; scrolling fades it away until only
- * the sky remains. Its screen shows what Coherence lets anyone do: re-count the hidden traps.
+ * The sealed machine, laid exactly over the site's backdrop (the same painting without it):
+ * a quantum computer nobody can look inside. Scrolling dissolves it, leaving the empty landscape. Its screen shows what Coherence lets anyone do: re-count the hidden traps.
  * Art: Krzysztof Deptula (@deptulaaa), used with permission.
  */
 interface ScreenFrame {
@@ -50,8 +49,8 @@ export function monolithStage(honest: JobView, lazy: JobView): HTMLElement {
   if (frames.length) show();
 
   const stage = h("div", { className: "monolith-stage", attrs: { "aria-hidden": "true" } },
-    h("div", { className: "monolith-art" },
-      h("img", { className: "monolith-media", attrs: { src: monolith, alt: "", decoding: "async", fetchpriority: "high" } }),
+    h("div", { className: "scene-art monolith-art" },
+      h("img", { className: "scene-media", attrs: { src: monolith, alt: "", decoding: "async", fetchpriority: "high" } }),
       screen,
     ),
   );
@@ -67,13 +66,20 @@ export function monolithStage(honest: JobView, lazy: JobView): HTMLElement {
   let pending = false;
   const update = () => {
     pending = false;
-    if (!stage.isConnected) { window.removeEventListener("scroll", onScroll); return; }
-    stage.style.setProperty("--stage-progress", stageProgress(window.scrollY, window.innerHeight).toFixed(3));
+    const root = document.documentElement;
+    if (!stage.isConnected) {
+      window.removeEventListener("scroll", onScroll);
+      root.style.removeProperty("--stage-progress");
+      return;
+    }
+    root.style.setProperty("--stage-progress", stageProgress(window.scrollY, window.innerHeight).toFixed(3));
   };
   const onScroll = () => {
     if (!pending) { pending = true; requestAnimationFrame(update); }
   };
   window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("hashchange", onScroll);
+  document.documentElement.style.setProperty("--stage-progress", "0");
   requestAnimationFrame(update);
 
   return stage;

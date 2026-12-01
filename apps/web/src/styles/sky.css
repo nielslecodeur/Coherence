@@ -59,6 +59,7 @@ body {
   --color-focus: var(--paper-accent);
   --color-on-ink: var(--color-on-dark);
   color: var(--color-ink);
+  text-shadow: none;
 }
 
 /* Elements filled with "ink" take the contrasting text of their context. */
@@ -106,33 +107,71 @@ body {
 .main-content {
   position: relative;
   z-index: 1;
+  text-shadow: 0 0 1.1em color-mix(in srgb, var(--sky-deep) 70%, var(--color-transparent));
 }
 
-/* ---- The monolith, inlaid ---------------------------------------------------------------- */
+.site-header,
+.site-footer {
+  z-index: 2;
+}
+
+/* ---- The painting as the site's backdrop -------------------------------------------------- */
+/* --stage-progress: 0 at the top of the Lab, 1 once scrolled (and on every other page). */
+:root {
+  --stage-progress: 1;
+}
+
+.scene,
 .monolith-stage {
-  --stage-progress: 0;
   position: fixed;
   inset: 0;
-  z-index: -1;
   overflow: hidden;
-  opacity: max(0, calc(1 - var(--stage-progress) * 1.6));
   pointer-events: none;
 }
 
-/* Full width; its top sits low enough to leave the headline in open sky. */
-.monolith-art {
+.scene {
+  z-index: 0;
+}
+
+/* A veil of the page's sky, deeper as the reader scrolls, keeps cream text legible over the land. */
+.scene::after {
   position: absolute;
-  top: max(45vh, calc(100vh - 0.56 * max(100vw, 150vh) + 6vh));
+  inset: 0;
+  background:
+    linear-gradient(180deg, var(--sky) 0%, color-mix(in srgb, var(--sky) 55%, var(--color-transparent)) 30%, var(--color-transparent) 60%),
+    color-mix(in srgb, var(--sky-deep) calc(var(--stage-progress) * 42%), var(--color-transparent));
+  content: "";
+}
+
+.monolith-stage {
+  z-index: -1;
+  opacity: max(0, calc(1 - var(--stage-progress) * 1.5));
+}
+
+/* Full width; its top sits low enough to leave the headline in open sky. Both layers share it. */
+.scene-art {
+  --art-w: max(100vw, 150vh);
+  --art-h: calc(var(--art-w) * 1536 / 2752);
+  /* At the top of the Lab: low, leaving open sky for the headline. Once scrolled (and on every
+     other page): the whole landscape, island at the bottom of the screen. */
+  --hero-top: max(45vh, calc(100vh - var(--art-h) + 6vh));
+  --settled-top: calc(100vh - var(--art-h));
+  position: absolute;
+  top: calc(var(--hero-top) * (1 - var(--stage-progress)) + var(--settled-top) * var(--stage-progress));
   left: 50%;
-  width: max(100vw, 150vh);
+  width: var(--art-w);
   aspect-ratio: 2752 / 1536;
-  transform: translate(-50%, calc(var(--stage-progress) * 10vh)) scale(calc(1 + var(--stage-progress) * 0.05));
-  transform-origin: 50% 30%;
+  transform: translateX(-50%);
   -webkit-mask-image: linear-gradient(180deg, var(--color-transparent) 0%, var(--paper-ink) 30%);
   mask-image: linear-gradient(180deg, var(--color-transparent) 0%, var(--paper-ink) 30%);
 }
 
-.monolith-media {
+/* The machine dissolves out of the landscape. */
+.monolith-art {
+  filter: blur(calc(var(--stage-progress) * 6px));
+}
+
+.scene-media {
   display: block;
   width: 100%;
   height: 100%;
@@ -282,7 +321,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .monolith-art {
-    transform: translateX(-50%);
+    filter: none;
   }
 
   .screen-frame {
@@ -314,9 +353,9 @@ body {
 
 /* Portrait screens: a smaller machine, so the headline and buttons stay in open sky. */
 @media (max-aspect-ratio: 3 / 4) {
-  .monolith-art {
-    top: max(52vh, calc(100vh - 0.56 * max(100vw, 115vh) + 6vh));
-    width: max(100vw, 115vh);
+  .scene-art {
+    --art-w: max(100vw, 115vh);
+    --hero-top: max(52vh, calc(100vh - var(--art-h) + 6vh));
   }
 
   .lab-intro .monolith-credit {
