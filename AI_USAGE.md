@@ -41,5 +41,7 @@ The chain, key, signature, and transaction security review remains a separate pr
 
 **What the agent could not or did not do:** merging pull requests (blocked by the session's permissions, so a human merges), funding the operator (needs the organisers), any message or submission on the team's behalf (texts were prepared, humans sent them).
 
+**Security review (`/security-review`, Claude Code, 1 December 2026, whole repository):** no HIGH or MEDIUM finding; no secret in the repository or its history. Two low notes were addressed: the API's 500 errors no longer return raw messages, and the first-come provider id is documented in the threat model (limit 8).
+
 **Verification (Dev A, 1 December 2026, clean clone of the audit branch):** `pnpm install --frozen-lockfile` from an empty store; typecheck passed; tests: verdict 28, chain 43, api 31 (33 with the diana-prep branch), web 47; web production build; `uv run pytest` 5 passed; `node apps/api/src/cli.ts demo` with real Qiskit (Honest Q ~80 % on the traps, paid; Lazy Q 0 %, slashed; withdrawal paid once; tampered batch challenged and rejected).
 
