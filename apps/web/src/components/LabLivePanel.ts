@@ -90,7 +90,7 @@ export function labLivePanel(client = new LabClient()): HTMLElement {
     });
     send.addEventListener("click", () => void submit());
 
-    section.replaceChildren(...[
+    const children: (HTMLElement | null)[] = [
       h("div", { className: "recheck-intro" },
         h("div", {},
           h("p", { className: "section-kicker", text: "Lab live · qorechain-diana" }),
@@ -119,7 +119,8 @@ export function labLivePanel(client = new LabClient()): HTMLElement {
       h("div", { className: "recheck-actions" }, send),
       message ? h("p", { className: "lab-live-error", attrs: { role: "alert" }, text: message }) : null,
       h("div", { attrs: { "aria-live": "polite" } }, run ? runView(run, run.execute ?? picks) : null),
-    ].filter((child): child is HTMLElement => child !== null));
+    ];
+    section.replaceChildren(...children.filter((child): child is HTMLElement => child !== null));
   };
 
   const poll = (runId: string) => {
