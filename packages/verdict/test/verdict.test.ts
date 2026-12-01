@@ -137,7 +137,7 @@ describe("recheck (what the judge's browser runs)", () => {
     trapCommitment: trapCommitment(traps),
     resultRoot: root,
     shots: 1000,
-    verdict: { thresholdBps: 3000, traps: scored.traps, pass: scored.pass },
+    verdict: { thresholdBps: 3000, traps: scored.traps, pass: scored.pass, settlement: scored.pass ? "pay" as const : "slash" as const },
     reveal: { traps, trapCounts: traps.indices.map((i) => all[i]), proofs: traps.indices.map((i) => merkleProof(all, i)) },
   };
   it("confirms a correct verdict", () => {
@@ -196,5 +196,33 @@ describe("signed messages", () => {
     const v = { jobId: "aa", pass: true, signature: "zz" } as any;
     const w = { pass: true, jobId: "aa" } as any;
     expect(verdictMessage(v)).toEqual(verdictMessage(w));
+  });
+});
+
+describe("audit #8: verdict consistency and exact scores", () => {
+  it("F3: recheck refuses a verdict whose settlement contradicts its pass (pass + slash, fail + pay)", () => {
+    const all: Counts[] = Array.from({ length: 8 }, (_, i) => ({ [i.toString(2).padStart(12, "0")]: 1000 }));
+    traps.indices.forEach((idx, k) => { all[idx] = honest(traps.secrets[k]); });
+    const s = scoreTraps(traps, traps.indices.map((i) => all[i]), 1000, 3000);
+    const base = {
+      trapCommitment: trapCommitment(traps), resultRoot: resultRoot(all), shots: 1000,
+      reveal: { traps, trapCounts: traps.indices.map((i) => all[i]), proofs: traps.indices.map((i) => merkleProof(all, i)) },
+    };
+    const ok = recheck({ ...base, verdict: { thresholdBps: 3000, traps: s.traps, pass: true, settlement: "pay" } });
+    expect(ok.ok).toBe(true);
+    const slashed = recheck({ ...base, verdict: { thresholdBps: 3000, traps: s.traps, pass: true, settlement: "slash" } });
+    expect(slashed).toMatchObject({ ok: false });
+    expect(slashed.reasons).toContain("verdict");
+  });
+  it("F7: shots must fit in 32 bits, like the on-chain score (uint32)", () => {
+    const one = { ...traps, indices: [1], secrets: [secretA] };
+    expect(() => scoreTraps(one, [{ [secretA]: 1 }], 2 ** 32, 3000)).toThrow(/shots/);
+    expect(() => scoreTraps(one, [{ [secretA]: 2 ** 40 }], 2 ** 50, 3000)).toThrow(/shots/);
+  });
+  it("F7: rates are exact integers at the largest allowed shots (a perfect run is 10000 bps)", () => {
+    const one = { ...traps, indices: [1], secrets: [secretA] };
+    const max = 2 ** 32 - 1;
+    expect(scoreTraps(one, [{ [secretA]: max }], max, 10000).traps[0]).toMatchObject({ rateBps: 10000, pass: true });
+    expect(scoreTraps(one, [{ [secretA]: max - 1 }], max, 10000).traps[0]).toMatchObject({ rateBps: 9999, pass: false });
   });
 });
