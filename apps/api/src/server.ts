@@ -105,7 +105,8 @@ const server = http.createServer(async (req, res) => {
     send(404, { error: "not found" });
   } catch (e) {
     if (e instanceof Misconfigured) return send(503, { error: `misconfigured: ${e.message}` });
-    send(500, { error: (e as Error).message });
+    console.error(`api: ${req.url}: ${(e as Error).stack ?? e}`);
+    send(500, { error: "internal error (details in the API log)" });
   }
 });
 server.listen(PORT, () => console.log(`coherence api on http://localhost:${PORT} (${mode}${live ? ", live mock" : ""})`));

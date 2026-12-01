@@ -75,6 +75,8 @@ export interface Chain {
   withdraw(from: Account, batchIndex: number, withdrawals: QledgerWithdrawal[], i: number): Promise<TxRef>;
   challenge(from: Account, batchIndex: number, proof: Uint8Array): Promise<TxRef>;
   receipt(batchIndex: number): Promise<{ receipt: unknown; valid: boolean; checks: Record<string, boolean> }>;
+  /** Re-verify a receipt (possibly altered) against the chain. */
+  verifyReceipt(receipt: unknown): Promise<{ valid: boolean; checks: Record<string, boolean> }>;
   balance(address: string): Promise<bigint>;
   /** Publish an ML-KEM-1024 encapsulation key in the chain's KEM registry (x/pqc). */
   registerKem(from: Account, publicKey: Uint8Array): Promise<TxRef>;
@@ -266,6 +268,13 @@ export class MockChain implements Chain {
     return { receipt: { mock: true, rollupId: this.rollupId, batchIndex, stateRoot: b.stateRoot }, valid: true, checks: { mock: true } };
   }
 
+  async verifyReceipt(receipt: unknown) {
+    const r = receipt as { rollupId?: string; batchIndex?: number; stateRoot?: string };
+    const b = r.rollupId === this.rollupId && typeof r.batchIndex === "number" ? this.batchList[r.batchIndex] : undefined;
+    const valid = !!b && b.stateRoot === r.stateRoot;
+    return { valid, checks: { mock: true, stateRoot: valid } };
+  }
+
   async balance(address: string): Promise<bigint> {
     return this.l1.get(address) ?? 0n;
   }
@@ -365,8 +374,18 @@ export class DianaChain implements Chain {
   async inbox(): Promise<InboxEntry[]> {
     const head = BigInt((await this.rest.getInbox(this.rollupId)).headSequence);
     if (head === 0n) return [];
-    const entries = await fetchQledgerEntries(this.rest, { chainId: this.chainId, rollupId: this.rollupId, from: 0n, to: head, accFrom: EMPTY_INBOX_ACC });
-    return entries.map((e, i) => ({ ...e, sequence: BigInt(i + 1) }));
+    // A post included a moment ago may not be in the node's tx index yet: the RDK then fails the
+    // accumulator check. Retry a few blocks before giving up.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const entries = await fetchQledgerEntries(this.rest, { chainId: this.chainId, rollupId: this.rollupId, from: 0n, to: head, accFrom: EMPTY_INBOX_ACC });
+        if (BigInt(entries.length) !== head) throw new Error(`read ${entries.length} of ${head} inbox entries`);
+        return entries.map((e, i) => ({ ...e, sequence: BigInt(i + 1) }));
+      } catch (e) {
+        if (attempt >= 6) throw e;
+        await new Promise((r) => setTimeout(r, 2000 * attempt));
+      }
+    }
   }
 
   async submitBatch(op: Account, parent: QledgerLedger, opts: { tamper?: boolean } = {}): Promise<BatchSubmission> {
@@ -411,6 +430,11 @@ export class DianaChain implements Chain {
     const receipt = await buildSettlementReceipt(this.rdk, this.rollupId, batchIndex);
     const v = await verifySettlementReceipt(receipt, { client: this.rdk });
     return { receipt, valid: v.valid, checks: v.checks as unknown as Record<string, boolean> };
+  }
+
+  async verifyReceipt(receipt: unknown) {
+    const v = await verifySettlementReceipt(receipt as Parameters<typeof verifySettlementReceipt>[0], { client: this.rdk });
+    return { valid: v.valid, checks: v.checks as unknown as Record<string, boolean> };
   }
 
   async balance(address: string): Promise<bigint> {
