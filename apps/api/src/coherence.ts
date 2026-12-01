@@ -100,6 +100,18 @@ export class Coherence {
     return { member: a.account.address, encapsulationKey: kemKeyFromSeed(a.kemSeed).publicKey };
   }
 
+  /** Register each actor's ML-KEM-1024 key on QoreChain (skipped if already there). Needs no rollup. */
+  async registerKeys() {
+    const { watchtower, lab } = this.actors;
+    for (const a of [watchtower, lab, this.actors["honest-q"], this.actors["lazy-q"]]) {
+      const want = bytesToHex(kemKeyFromSeed(a.kemSeed).publicKey);
+      const have = await this.chain.kemKey(a.account.address);
+      if (have && have.toLowerCase() !== want) throw new Error(`${a.name}: another ML-KEM key is registered on chain`);
+      if (have) { this.log(`  ok  ML-KEM-1024 key of ${a.name} already registered`); continue; }
+      this.log(`  ok  ML-KEM-1024 key of ${a.name}  ${(await this.chain.registerKem(a.account, kemKeyFromSeed(a.kemSeed).publicKey)).explorerUrl}`);
+    }
+  }
+
   /** Rollup, bond, KEM keys, deposits and the two providers' registration. Idempotent enough to re-run on mock. */
   async setup(opts: { createRollup?: boolean; deposits?: boolean } = {}) {
     const { operator, watchtower, lab } = this.actors;
@@ -107,11 +119,7 @@ export class Coherence {
       this.log(`  ok  createRollup ${this.chain.rollupId}  ${(await this.chain.createRollup(operator.account)).explorerUrl}`);
       this.log(`  ok  bond the submitter  ${(await this.chain.bond(operator.account)).explorerUrl}`);
     }
-    for (const a of [watchtower, lab, this.actors["honest-q"], this.actors["lazy-q"]]) {
-      if (!(await this.chain.kemKey(a.account.address))) {
-        this.log(`  ok  ML-KEM-1024 key of ${a.name}  ${(await this.chain.registerKem(a.account, kemKeyFromSeed(a.kemSeed).publicKey)).explorerUrl}`);
-      }
-    }
+    await this.registerKeys();
     if (opts.deposits !== false) {
       const dep = async (a: Actor, qor: number) => this.log(`  ok  deposit ${qor} QOR for ${a.name}  ${(await this.chain.deposit(a.account, a.l2.accountId, BigInt(qor * 1_000_000))).explorerUrl}`);
       await dep(lab, 20);
