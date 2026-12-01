@@ -1,0 +1,68 @@
+# Coherence: threat model
+
+Coherence lets a lab rent a quantum computer without handing its circuits to the world or
+taking the results on trust. This page says what is protected, against whom, by what, and
+what is **not** protected. Decisions referenced (D1 to D5) are in [`decisions.md`](decisions.md).
+
+## Assets
+
+| Asset | Why it matters |
+|---|---|
+| The lab's circuits (OpenQASM 3) | Intellectual property (a molecule, a portfolio, an algorithm) |
+| The results (measurement counts) | Same: they reveal what the circuit computes |
+| Which circuits are traps, and their answers | If a provider learns them, it can answer only the traps and skip the real work |
+| The price in escrow, the provider's bond | Money that moves on the verdict |
+| The rollup's state and withdrawals | Everyone's balances, paid out on QoreChain |
+
+## Actors and what we assume
+
+| Actor | Assumed | Can do |
+|---|---|---|
+| Lab | Wants correct results; may try to get a provider slashed to get its money back | Choose circuits and traps, post, pay |
+| Provider | Wants to be paid; may skip the work (Lazy Q) or return anything | See the circuits it runs, post results |
+| Watchtower | Holds the escrow keys (D1) and judges the traps; its verdict is checked after the fact | Open traps and results, sign verdicts, move escrow funds, challenge batches |
+| Rollup operator | Submits batches; may publish a wrong state root to steal | Choose when to batch, not what is in the inbox (based sequencing) |
+| Anyone (incl. a "harvest now, decrypt later" collector) | Reads every post on QoreChain, forever | Store ciphertexts today, run a quantum computer later |
+| QoreChain | Honest majority of validators; enforces qledger-v1 and fraud proofs | |
+
+## Threats and defences
+
+| # | Threat | Defence | Enforced by |
+|---|---|---|---|
+| T1 | Someone reads the circuits or results from the chain, today or after Q-Day | Circuits, traps and results travel in **ML-KEM-1024** envelopes (QoreSeal format) to the recipients' keys registered on QoreChain. No classical key exchange anywhere, so nothing to break with Shor | Cryptography (FIPS 203) |
+| T2 | A provider never runs the job and returns noise (Lazy Q) | 3 of the 8 circuits are Bernstein-Vazirani **traps** with a known 12-bit answer. An honest noisy machine (FakeTorino noise model) hits it ~80 % of the time, random bits 0.02 %. Below 30 % on any trap: slash | Watchtower verdict, re-checkable by anyone (T6) |
+| T3 | A provider recognises the traps and answers only them | Traps are disguised: random qubit permutation, cancelling gate pairs, same width, gate set and depth range as real circuits. The lab commits to the trap positions **before** the job (`trapCommitment`, SHA3-256 with a 32-byte salt) | Disguise is heuristic: **raises the cost, does not make it impossible** (see Limits) |
+| T4 | A provider changes its results after the verdict, or denies them | The provider signs `resultRoot` (Merkle root over every circuit's counts) with **ML-DSA-87**; the watchtower refuses results whose sealed counts do not hash to the signed root, or whose signature does not verify against the key in `provider.register` | Watchtower; signatures are public |
+| T5 | A lab lies about its traps to get a provider slashed | The watchtower checks the revealed traps against the commitment posted in `job.open` **first**; on a mismatch the provider is paid. The lab cannot change the commitment after the job | Watchtower; commitment is public |
+| T6 | The watchtower lies in its verdict | The verdict is signed (ML-DSA-87) and published with the revealed traps, their counts and **Merkle proofs** against the provider's signed root. Anyone re-computes the commitment, the proofs and the score (`recheck`, also in the browser). A lying watchtower is caught publicly | Public re-check. Not enforced by the chain (see Limits) |
+| T7 | The watchtower steals an escrow | It holds the escrow keys (D1), so it **can**. The escrow's settlement transfer is public and must match the signed verdict; any mismatch is visible in the read model and in the re-check. Option in the cut order: an EVM `VerdictRegistry` that re-counts the traps and verifies ML-DSA-87 with the `pqcVerify` precompile | Detection only, today |
+| T8 | The operator publishes a wrong state root (steals balances) | Any watchtower re-executes the batch from the inbox and sends a **qledger fraud proof**; QoreChain re-executes it, rejects the batch and slashes the operator's bond (half burned, half to the challenger). Withdrawals are paid only after the challenge window (1 h on testnet) | **QoreChain** |
+| T9 | The operator censors or reorders posts | Based sequencing: the order is the inbox on QoreChain; a batch must consume it in order | **QoreChain** |
+| T10 | A withdrawal is paid twice or to the wrong address | Merkle proof against the batch's withdrawals root, one payment per index; the recipient is inside the ML-DSA-44-signed qledger transaction | **QoreChain** |
+| T11 | Replay of a signed message on another rollup or chain | qledger transactions are bound to chain id and rollup id; envelopes too; result and verdict messages carry the job id (16 random bytes) | Cryptography |
+| T12 | A forged settlement receipt | `verifySettlementReceipt` re-reads the batch and the anchor from QoreChain and checks the creator's **ML-DSA-87** anchor signature; one changed digit makes it invalid | **QoreChain** + RDK |
+| T13 | A big post makes a batch impossible to challenge | Every inbox entry is kept ≤ 6 KiB (the qledger-v1 limit a fraud proof accepts); bigger posts are gzipped and chunked | Our code (`encodePost`) |
+| T14 | Keys leak from the repo | Account mnemonics and application seeds live in `state/` (git-ignored, mode 600); the repo history is checked before it goes public | Process |
+
+## Post-quantum summary
+
+| Use | Algorithm | Standard |
+|---|---|---|
+| Sealing circuits, traps, results | ML-KEM-1024 + AES-GCM (QoreSeal envelopes) | FIPS 203 |
+| Provider results, watchtower verdicts | ML-DSA-87 | FIPS 204 |
+| Rollup accounts (qledger-v1) | ML-DSA-44 | FIPS 204 |
+| Batch anchors, settlement receipts | ML-DSA-87 (creator's registered key) | FIPS 204 |
+| QoreChain transactions | Hybrid: secp256k1 + ML-DSA-87 | FIPS 204 |
+| Commitments, Merkle trees | SHA3-256 (ours), SHAKE-256 (qledger withdrawals) | FIPS 202 |
+
+Grover halves the security of hashes and symmetric keys: SHA3-256 and AES-256 keep 128-bit security.
+
+## Limits (what we do not claim)
+
+1. **The provider sees the circuits.** It has to run them. ML-KEM protects against everyone else, not against the provider. Blind quantum computing would remove this; it is out of scope.
+2. **Trap disguise is heuristic.** A provider that analyses every circuit (for example by simulating 12-qubit circuits classically) could spot a Bernstein-Vazirani structure. Real workloads larger than classical simulation make this harder; more traps, randomized compiling and circuit-specific traps would make it harder still.
+3. **Large circuits are only checked statistically,** through the traps sent in the same job.
+4. **The trap verdict is not enforced by the chain** (D1). The chain enforces balances, batches, fraud proofs and withdrawals; the verdict is enforced by the watchtower's key and made verifiable after the fact. A single honest watchtower is assumed for settlement of escrows.
+5. **Inbox data is not kept forever by every node:** `fetchQledgerEntries` needs a node with transaction indexing, and old rollup history is pruned (see `dx-notes.md`). Re-checking an old job needs an archive node or a saved copy of the posts.
+6. **Noise model, not hardware:** Honest Q runs on Qiskit Aer with the FakeTorino noise model of an IBM Heron processor. A run on real IBM hardware is a bonus (cut order).
+7. **Testnet only.** No real value, no mainnet deployment.
