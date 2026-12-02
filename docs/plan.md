@@ -2,12 +2,19 @@
 
 Build Before Q-Day (QoreChain Developer Fest), track Protocol Builders. Deadline 2 déc. 2026 23:59 UTC.
 
+## Statut final (2 déc. 2026, avant le gel)
+- **Build terminé, rien de coupé** : les 6 exigences du track prouvées sur `qorechain-diana` (rollup `coherence-diana`, transactions dans [`PROOF.md`](PROOF.md)), plus les deux bonus de l'ordre de coupe : `VerdictRegistry` sur l'EVM diana (`pqcVerify`) et un vrai job IBM sur `ibm_kingston`.
+- **Web** : site public sur GitHub Pages (snapshot diana), Lab live en local (vrais jobs testnet, dont « try to cheat »), simulation dans le navigateur, jeu « Spot the 3 hidden traps », badge EVM, reçu vérifié contre la chaîne.
+- **Audits** #7 et #8 corrigés des deux côtés (#9, #13, #28, #29, #37) ; issues #7 et #27 fermées ; PR #1 à #37 fusionnées, aucune ouverte.
+- **Livrables** : vidéo de démo (2:46) et couverture faites ; soumission par Niels.
+- Les fiches ci-dessous sont le journal de passage de relais, gardé tel quel.
+
 ## Avant de coder (team-rules §0)
 - [x] Idée choisie : **Coherence** (30/11)
 - [x] Pitch en une phrase + parcours de démo : validés par Noé et Niels (1er déc.)
-- [ ] Don de ~12 010 QOR de testnet reçu (stake 10 000 + slot 1 000 + bond 1 000)
+- [x] Don de ~12 010 QOR de testnet reçu (stake 10 000 + slot 1 000 + bond 1 000)
 - [x] Contrats v1 (`interfaces.md`, `packages/types`) + verdict testé (`packages/verdict`, 17 tests) + circuits Qiskit (`quantum/`, 3 tests)
-- [ ] Faux client chaîne (mock) : première tâche de Dev A
+- [x] Faux client chaîne (mock) : première tâche de Dev A
 - [x] Découpage Dev A (Niels, technique) / Dev B (Noé, web) + propriété des fichiers (`team-rules.md` §1-2)
 - [x] Chacun dessine le parcours de démo sans écran (validé par Noé et Niels, 1er déc.)
 
