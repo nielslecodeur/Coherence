@@ -78,7 +78,9 @@ export function labLivePanel(client = new LabClient()): HTMLElement {
   let run: LabRun | undefined;
   let message = "";
   let sending = false;
-  const envToken = (import.meta.env.VITE_LAB_TOKEN as string | undefined) ?? "";
+  // Audit #8: the token is a local-demo secret. Only a dev build may inline it, so a production
+  // build can never ship COHERENCE_LAB_TOKEN inside its JavaScript bundle.
+  const envToken = import.meta.env.DEV ? ((import.meta.env.VITE_LAB_TOKEN as string | undefined) ?? "") : "";
   const tokenInput = h("input", { className: "lab-live-token", attrs: { type: "password", autocomplete: "off", placeholder: "Lab token", "aria-label": "Lab token" } });
 
   const render = () => {

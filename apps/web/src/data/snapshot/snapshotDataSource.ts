@@ -1,5 +1,7 @@
 import type { JobView, ProviderView } from "@coherence/types";
 import type { DataSource, RollupView } from "../DataSource";
+import { parseJob, parseJobs, parseProviders } from "../validate";
+import { parseRollup } from "../api/apiDataSource";
 
 /**
  * Static snapshot of the Diana read model, for the public site (GitHub Pages): the same answers
@@ -22,7 +24,15 @@ export function parseSnapshot(value: unknown): Snapshot {
     !s.receipts || typeof s.receipts !== "object" || typeof s.takenAt !== "string") {
     throw new Error("Invalid snapshot");
   }
-  return s as Snapshot;
+  // Same guards as the live API: the snapshot is a published file, not a trusted one.
+  return {
+    takenAt: s.takenAt,
+    source: typeof s.source === "string" ? s.source : "",
+    providers: parseProviders(s.providers),
+    jobs: parseJobs(s.jobs),
+    rollup: parseRollup(s.rollup),
+    receipts: s.receipts,
+  };
 }
 
 export class SnapshotDataSource implements DataSource {
@@ -50,7 +60,7 @@ export class SnapshotDataSource implements DataSource {
   async getJob(jobId: string): Promise<JobView> {
     const job = (await this.snapshot()).jobs.find((candidate) => candidate.jobId === jobId);
     if (!job) throw new Error(`Job not found: ${jobId}`);
-    return structuredClone(job);
+    return structuredClone(parseJob(job) ?? job);
   }
 
   async getReceipt(batchIndex: number): Promise<unknown> {

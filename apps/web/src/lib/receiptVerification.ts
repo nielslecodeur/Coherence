@@ -30,6 +30,12 @@ export interface ExpectedReceipt {
 }
 
 const REQUIRED = ["version", "chainId", "rollupId", "batchIndex", "creator", "algorithm", "stateRoot", "pqcSignature"] as const;
+/**
+ * Audit #8: a chain-mode result with no checks (`checks: {}`) used to count as VALID, because
+ * "every value is true" is vacuously true. These are the checks that must be present *and*
+ * true before the page may show a green VALID; a verifier that returns fewer proves less.
+ */
+const CORE_CHECKS = ["pqcSignature", "anchorOnChain", "batchStateRoot"] as const;
 const NETWORKS: Record<string, "testnet"> = { "qorechain-diana": "testnet" };
 
 export function receiptShapeError(value: unknown): string | undefined {
@@ -73,6 +79,10 @@ export async function verifyReceipt(value: unknown, expected: ExpectedReceipt, v
   const checks = result.checks ?? {};
   if (result.mode !== "chain") {
     return { state: "invalid", reason: result.reason ?? `verification ran in ${String(result.mode)} mode, not against chain state`, checks };
+  }
+  const missing = CORE_CHECKS.filter((key) => typeof checks[key] !== "boolean");
+  if (missing.length) {
+    return { state: "invalid", reason: `the verifier did not report ${missing.join(", ")}: nothing proves this receipt`, checks };
   }
   if (result.valid === true && Object.values(checks).every(Boolean)) return { state: "valid", checks };
   return { state: "invalid", reason: result.reason ?? "the chain does not reproduce this receipt", checks };
