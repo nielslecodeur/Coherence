@@ -64,8 +64,25 @@ The chain, key, signature, and transaction security review remains a separate pr
 **What the agent did:**
 - First ran a spike to check that the RDK's `verifySettlementReceipt` works in **chain** mode against the public testnet API, and that this API allows calls from a browser (CORS). Then wired it into the receipt page. In a real browser, the batch 1 receipt is VALID with 6/6 checks, the same receipt with its state root altered is NOT VALID, and the rejected batch 2 has no receipt and is shown as unverified.
 - Mock mode now serves the API's own fixtures, with a parity test that starts the API. The settlement timeline and the paid/slashed wording follow the batch's finality. Added the `/api` dev proxy, the read-only Lab with wording that depends on the mode, and the `malformed` Re-check fix. Each part has unit tests, plus one live Diana test (`COHERENCE_LIVE_DIANA=1`).
-- Made the cover image (`docs/cover.png`) from the measured Diana results.
+- Made a first cover image from the measured Diana results (later replaced, see below).
 
 **What it did not do:** sign or send any transaction, merge PR #13 (blocked by the session's permissions; a human merges), fill in the project page or submit.
 
 **Verification (1 December 2026):** tests verdict 28, chain 43, api 33, web 76 (+1 live); web typecheck and production build pass; browser checks with agent-browser, on desktop and at 390 px, in mock mode and in API mode.
+
+## Dev B: web, demo video and cover, 1 December afternoon to the freeze (Noé)
+
+**Agent:** Claude Code (`claude-opus-5-5`), in Noé's sessions, on `apps/web`, the README and the submission material. Branches `dev-b/*`, one pull request each (#16, #17, #19 to #24, #26, #36, #37).
+
+**Human decisions (Noé):** the visual direction (a monolith painting, used with its author's permission, and the classical serif style); the "Spot the 3 hidden traps" game and its place on the machine's screen; that the public site shows a recorded Diana snapshot while real jobs are sent only from the local Lab; the video storyboard, its pace, its wording and its voice; which pull requests to merge. Noé reviewed every visual change in the browser.
+
+**What the agent did:**
+- Web: the `Verified on the EVM` badge, read with a plain `eth_call` to `VerdictRegistry.recorded()` and tested on real diana vectors (#16); the monolith theme and the antique-coin logo (#17, #19; the painting was upscaled with Google Gemini, then aligned by hand with a copy without the machine); the public site on GitHub Pages from a static snapshot of the Diana read model (#20); the Lab live panel that sends real testnet jobs through Dev A's API (#21); the page style on every route (#22); the trap game on real Diana jobs (#26).
+- Audit #8, web side (#37): the API and snapshot data are validated before rendering, so one malformed post can no longer blank a page; the EVM badge requires the contract's `messageHash` to match the exact signed verdict; a receipt is VALID only if the core chain checks are present; the Lab token is never put in a production build. The fixes had been left in a local stash; they were moved to a branch from `main`, all workspace tests were run, and the published snapshot was checked to pass the new guards unchanged.
+- A review of Dev A's web pull request #35 on Noé's request, and the README for the jury (#23, #36).
+- Demo video: storyboard, screen recordings of the local site running on diana data (one real "try to cheat" job sent from the Lab live during the recording, slashed on chain), editing in Remotion, voiceover generated with Chatterbox text-to-speech and timed sentence by sentence with the captions. Every number and hash shown is read from diana, `PROOF.md` or IBM's records; nothing is mocked as on-chain.
+- Cover image, rendered in Remotion from the same art.
+
+**What it did not do:** fill in the project page, upload the video or submit (humans did); send any message on the team's behalf; touch real funds.
+
+**Verification (2 December 2026, `main` after #37):** tests verdict 31, chain 43, api 52, registry 12, sim 9, web 115; typecheck, web production build and CI green; public site redeployed and checked in a browser (Lab, Jobs, Lazy Q, receipt, EVM badge still verified).

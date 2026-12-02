@@ -88,7 +88,7 @@ Trap meters are dots, the shots.
 
 `src/assets/monolith.jpg` (2752×1536) and `landscape.jpg`, the same scene without the machine, are aligned pixel for pixel. The landscape's sky is lighter than the page's (`#4f7ea5`), so the top 30% of the image fades into the deeper page sky, like a zenith.
 
-The cover `docs/cover.png` (source `docs/cover.html`) uses the same art.
+The submission cover and the demo video use the same art; both are made outside the repository (see `AI_USAGE.md`).
 
 ## Public site (GitHub Pages)
 
