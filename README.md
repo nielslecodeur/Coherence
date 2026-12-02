@@ -10,6 +10,8 @@ Built for QoreChain *Build Before Q-Day*, track **Protocol Builders**. Testnet `
 
 ## Try it in 3 minutes
 
+**Demo video (2:46): https://youtu.be/A7z9o5CQS18**
+
 **Live site: https://nielslecodeur.github.io/Coherence/**. It shows the real testnet data. Every check below runs in *your* browser against `qorechain-diana`: no wallet, no install.
 
 0. **Try to cheat.** On the machine's screen, pick the 3 circuits you think are the hidden traps, then play the job through in the Lab simulation: real ML-KEM sealing, ML-DSA signatures and the watchtower's own scoring code, only the chain is simulated. Guessing all 3 succeeds 1 time in 56.
