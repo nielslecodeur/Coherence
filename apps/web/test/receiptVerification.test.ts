@@ -24,6 +24,19 @@ describe("receipt verification (audit #7, item 10)", () => {
     expect(verdict.state).toBe("invalid");
   });
 
+  it("never VALID when the verifier reports no checks (audit #8)", async () => {
+    const verdict = await verifyReceipt(genuine, expected, answer({ valid: true, mode: "chain", checks: {} }));
+    expect(verdict.state).toBe("invalid");
+    expect("reason" in verdict && verdict.reason).toContain("did not report");
+  });
+
+  it("never VALID when a core check is missing from the report (audit #8)", async () => {
+    const { pqcSignature: _drop, ...partial } = ALL;
+    const verdict = await verifyReceipt(genuine, expected, answer({ valid: true, mode: "chain", checks: partial }));
+    expect(verdict.state).toBe("invalid");
+    expect("reason" in verdict && verdict.reason).toContain("pqcSignature");
+  });
+
   it("signature-only mode is never VALID", async () => {
     const verdict = await verifyReceipt(genuine, expected, answer({ valid: true, mode: "signature-only", checks: ALL }));
     expect(verdict.state).toBe("invalid");
