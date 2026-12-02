@@ -93,7 +93,7 @@ export async function ProvidersView(data: DataSource): Promise<HTMLElement> {
   return h("div", { className: "view providers-view" },
     pageHeader(
       "Provider registry",
-      "Two providers. One hidden test.",
+      "Two providers, one hidden test",
       "Each provider quotes a price and posts a bond. Hidden Bernstein-Vazirani traps decide who gets paid and whose bond returns to the lab.",
       link("All jobs", routeHref({ name: "jobs" }), "button button--secondary"),
     ),
