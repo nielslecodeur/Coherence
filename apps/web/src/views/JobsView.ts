@@ -1,7 +1,8 @@
 import type { DataSource } from "../data";
 import type { JobView, ProviderView } from "@coherence/types";
 import { h, link, codeValue } from "../lib/dom";
-import { formatBackend, formatBps, formatUqor, shortHash } from "../lib/format";
+import { formatBps, formatUqor, shortHash } from "../lib/format";
+import { resultLine } from "../lib/jobCopy";
 import { routeHref } from "../router";
 import { pageHeader } from "../components/PageHeader";
 import { statusBadge } from "../components/StatusBadge";
@@ -25,7 +26,7 @@ function jobCard(job: JobView, provider?: ProviderView): HTMLElement {
           h("span", { className: `provider-avatar provider-avatar--${job.providerId}`, text: job.providerId === "lazy-q" ? "LQ" : "HQ", attrs: { "aria-hidden": "true" } }),
           h("div", {},
             h("h2", { text: provider?.name ?? job.providerId }),
-            h("p", { text: job.backend ? formatBackend(job.backend) : "Quantum result pending" }),
+            h("p", { text: resultLine(job) }),
           ),
         ),
         codeValue(shortHash(job.jobId), `Job ${job.jobId}`),
