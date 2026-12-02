@@ -1,8 +1,7 @@
 /*
- * Unslop polish pass (branch unslop/preview). Loaded last, overrides only.
- * Keeps the painting, palette, serif and layout; removes the chrome effects that compete with them:
- * uppercase tracked labels, glows, gradient buttons, pills on every control, hover lifts.
- * The one bright element stays the monolith painting; chrome goes quiet around it.
+ * Visual refinements, loaded last. Keeps the painting, palette, serif and layout, and quiets the chrome
+ * around them: sentence-case labels, flat fills instead of glows and gradients, radius by size,
+ * color-only hover states.
  */
 
 /* Type: sentence case, no wide tracking, weights 400-600 */
