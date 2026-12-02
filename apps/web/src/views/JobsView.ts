@@ -85,7 +85,7 @@ export async function JobsView(data: DataSource): Promise<HTMLElement> {
   return h("div", { className: "view jobs-view" },
     pageHeader(
       "Public job ledger",
-      "Every job leaves a trail.",
+      "Every job leaves a trail",
       data.mode === "mock"
         ? "Compare providers, inspect the hidden-test evidence and follow each settlement. The mock ledger derives its verdicts from real simulator outputs."
         : "Compare providers, inspect the hidden-test evidence and follow each settlement in the Diana testnet read model.",
