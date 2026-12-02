@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { JobStatus } from "@coherence/types";
-import { jobHeaderCopy, verdictCopy, type JobCopyState } from "../src/lib/jobCopy";
+import { jobHeaderCopy, resultLine, verdictCopy, type JobCopyState } from "../src/lib/jobCopy";
+import { formatBackend } from "../src/lib/format";
 
 function state(status: JobStatus, pass?: boolean, settled = false): JobCopyState {
   return {
@@ -76,5 +77,20 @@ describe("settled copy follows finality (audit #7, item 8)", () => {
   it("a rejected batch does not say 'slashed'", () => {
     const job = { status: "settled" as const, verdict: { pass: false }, settlementBatch: { status: "rejected" } };
     expect(verdictCopy(job, "Lazy Q", "10 QOR").title).toBe("Payment refused. Bond slash ordered.");
+  });
+});
+
+describe("job row result line", () => {
+  const base = { status: "final" as JobStatus };
+  it("names the backend when the read model knows it", () => {
+    expect(resultLine({ ...base, backend: "aer:fake_torino" })).toBe(formatBackend("aer:fake_torino"));
+  });
+  it("never says pending once the provider has committed its results (diana jobs carry no backend)", () => {
+    expect(resultLine({ ...base, resultRoot: "ab".repeat(32) })).toBe("Results sealed with ML-KEM-1024");
+    expect(resultLine({ status: "answered", resultRoot: "ab".repeat(32) })).not.toMatch(/pending/i);
+  });
+  it("says pending only before any result", () => {
+    expect(resultLine({ status: "open" })).toBe("Quantum result pending");
+    expect(resultLine({ status: "running" })).toBe("Quantum result pending");
   });
 });

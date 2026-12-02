@@ -1,4 +1,5 @@
 import type { JobStatus } from "@coherence/types";
+import { formatBackend } from "./format";
 
 /** Paid / slashed in the past tense only once the settlement batch is final on QoreChain. */
 function isFinal(job: JobCopyState): boolean {
@@ -75,4 +76,15 @@ export function jobHeaderCopy(job: JobCopyState, providerName: string): { title:
         lede: "The current read model does not include the evidence required to describe a result or settlement.",
       };
   }
+}
+
+/**
+ * The line under the provider's name in the jobs list. The diana read model never carries a
+ * backend (the provider's result is posted only inside an ML-KEM-1024 envelope), so the old
+ * fallback "Quantum result pending" stayed on finished jobs. Pending only until results exist.
+ */
+export function resultLine(job: { status: JobStatus; backend?: string; resultRoot?: string }): string {
+  if (job.backend) return formatBackend(job.backend);
+  if (job.resultRoot || (job.status !== "open" && job.status !== "running")) return "Results sealed with ML-KEM-1024";
+  return "Quantum result pending";
 }
