@@ -546,3 +546,6 @@
     forced-color-adjust: none;
   }
 }
+
+/* Home, proof first (audit point 4): clear the sticky header when scrolled to. */
+.proof-first { scroll-margin-top: 7rem; }

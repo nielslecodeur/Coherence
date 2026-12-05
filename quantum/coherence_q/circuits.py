@@ -87,16 +87,24 @@ class Job:
     indices: list[int]
     secrets: list[str]
     salt: str
+    task: object | None = None  # workload.Task when the real circuits are a lab task with a reference
 
     def qasm(self) -> list[str]:
         return [qasm3.dumps(c) for c in self.circuits]
 
 
-def make_job(circuit_count: int = 8, trap_count: int = 3, seed: int | None = None) -> Job:
+def make_job(circuit_count: int = 8, trap_count: int = 3, seed: int | None = None, workload: str = "standin") -> Job:
+    """workload: "standin" (real() circuits, no reference) or "qaoa" (workload.py: MaxCut, brute-force reference)."""
     rng = random.Random(seed) if seed is not None else random.SystemRandom()
     indices = sorted(rng.sample(range(circuit_count), trap_count))
     secrets = []
     circuits = []
+    task = None
+    if workload == "qaoa":
+        from .workload import make_task
+        task, qaoa = make_task(rng.getrandbits(32), [i for i in range(circuit_count) if i not in indices], rng)
+    elif workload != "standin":
+        raise ValueError(f"unknown workload {workload!r}")
     for i in range(circuit_count):
         if i in indices:
             s = "".join(rng.choice("01") for _ in range(N))
@@ -105,6 +113,6 @@ def make_job(circuit_count: int = 8, trap_count: int = 3, seed: int | None = Non
             secrets.append(s)
             circuits.append(trap(s, rng))
         else:
-            circuits.append(real(rng))
+            circuits.append(qaoa[i] if task else real(rng))
     salt = pysecrets.token_hex(32) if seed is None else "%064x" % rng.getrandbits(256)
-    return Job(circuits, indices, secrets, salt)
+    return Job(circuits, indices, secrets, salt, task)

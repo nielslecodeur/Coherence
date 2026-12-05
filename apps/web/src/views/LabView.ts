@@ -18,6 +18,35 @@ export async function LabView(data: DataSource): Promise<HTMLElement> {
   const honestTotals = trapTotals(honest.verdict.traps);
   const lazyTotals = trapTotals(lazy.verdict.traps);
   const diana = data.mode === "diana";
+  const receiptBatch = honest.settlementBatch?.batchIndex;
+
+  // Demo order (audit of 5 Dec., point 4): start with the proof that is hardest to fake, then the traps,
+  // then say who moves the money.
+  const proofFirst = h("section", { className: "protocol-section proof-first", attrs: { "aria-labelledby": "proof-first-title" } },
+    h("div", { className: "section-intro" },
+      h("p", { className: "eyebrow", text: "Start here · thirty seconds" }),
+      h("h2", { text: "Check the settlement yourself, then try to fake it.", id: "proof-first-title" }),
+    ),
+    h("ol", { className: "protocol-steps" },
+      h("li", {},
+        h("span", { className: "protocol-index", text: "01 / VERIFY" }),
+        h("h3", { text: "A real receipt, checked by your browser" }),
+        h("p", { text: "Honest Q’s payment sits in a qledger-v1 batch on QoreChain. Your browser checks its settlement receipt against the chain with the QoreChain RDK: VALID." }),
+        receiptBatch === undefined ? null : arrowLink("Open the receipt", routeHref({ name: "receipt", batchIndex: receiptBatch })),
+      ),
+      h("li", {},
+        h("span", { className: "protocol-index", text: "02 / TAMPER" }),
+        h("h3", { text: "Change one root, get refused" }),
+        h("p", { text: "On the same page, alter the receipt’s state root and verify again: NOT VALID. A batch the operator forged was rejected by the chain after the watchtower proved the fraud." }),
+      ),
+      h("li", {},
+        h("span", { className: "protocol-index", text: "03 / TRAPS" }),
+        h("h3", { text: "Then: why the lab paid" }),
+        h("p", { text: "Hidden trap circuits decide pay or slash. On this testnet the watchtower holds the escrow key; anyone can re-check its verdict afterwards." }),
+        arrowLink("See Lazy Q get caught", routeHref({ name: "job", jobId: lazy.jobId })),
+      ),
+    ),
+  );
 
   const form = h("form", { className: "lab-form", attrs: { "aria-labelledby": "lab-form-title" } },
     h("div", { className: "lab-form-heading" },
@@ -72,13 +101,19 @@ export async function LabView(data: DataSource): Promise<HTMLElement> {
       h("div", { className: "hero-actions" },
         h("button", {
           className: "button button--primary",
+          text: "Verify a receipt",
+          attrs: { type: "button" },
+          on: { click: () => document.getElementById("proof-first-title")?.closest("section")?.scrollIntoView({ behavior: "smooth", block: "start" }) },
+        }),
+        h("button", {
+          className: "button button--secondary",
           text: "Open the lab",
           attrs: { type: "button" },
           on: { click: () => document.getElementById("lab-run")?.scrollIntoView({ behavior: "smooth", block: "center" }) },
         }),
-        arrowLink("See Lazy Q get caught", routeHref({ name: "job", jobId: lazy.jobId })),
       ),
     ),
+    proofFirst,
     h("section", { className: "hero lab-run-section" },
       h("div", { className: "hero-copy" },
         h("p", { className: "eyebrow", text: "The lab" }),
@@ -131,7 +166,7 @@ export async function LabView(data: DataSource): Promise<HTMLElement> {
           h("p", { text: "ML-DSA signatures, Merkle proofs and revealed traps let any browser reproduce the verdict. Honest work is paid; random answers are slashed." }),
         ),
       ),
-      h("p", { className: "scope-note", text: "Scope: the provider must decrypt its own circuits to run them. Traps make targeted cheating difficult, not impossible; large-circuit verification is statistical. The watchtower holds the escrow key and its verdict remains publicly re-checkable." }),
+      h("p", { className: "scope-note", text: "Scope: the provider must decrypt its own circuits to run them. Today’s traps catch random answers, not a provider that inspects the circuits: we measured that it can tell them apart (docs/experiments). On this testnet the watchtower holds the escrow key and its verdict stays publicly re-checkable; the CoherenceEscrow contract removes that power (docs/threat-model.md)." }),
     ),
   );
 }

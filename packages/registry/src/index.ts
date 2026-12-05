@@ -29,3 +29,6 @@ export function toContractVerdict(v: Pick<JobVerdictPost, "jobId" | "resultRoot"
 
 /** What the constructor takes: keccak256 of the watchtower's ML-DSA-87 public key. */
 export const watchtowerKeyHash = (publicKey: Uint8Array | `0x${string}`) => keccak256(typeof publicKey === "string" ? publicKey : toHex(publicKey));
+
+export { ESCROW_ABI, ESCROW_BYTECODE, OUTCOME_WIDTH, toContractRevealV2 } from "./escrow.ts";
+export type { ContractReveal } from "./escrow.ts";
