@@ -1,0 +1,193 @@
+{
+ "shots": 1000,
+ "threshold": 0.3,
+ "useful_signal": 0.5,
+ "seeds": "100000..",
+ "workloads": {
+  "standin": {
+   "jobs": 40,
+   "seconds": 649.1,
+   "honest": {
+    "depol:0.005": {
+     "jobs": 40,
+     "unjust_slash": 0.0,
+     "min_trap_rate_mean": 0.9426,
+     "min_trap_rate_worst": 0.923
+    },
+    "ideal": {
+     "jobs": 40,
+     "unjust_slash": 0.0,
+     "min_trap_rate_mean": 1.0,
+     "min_trap_rate_worst": 1.0
+    },
+    "depol:0.01": {
+     "jobs": 40,
+     "unjust_slash": 0.0,
+     "min_trap_rate_mean": 0.8902,
+     "min_trap_rate_worst": 0.869
+    },
+    "depol:0.02": {
+     "jobs": 40,
+     "unjust_slash": 0.0,
+     "min_trap_rate_mean": 0.7923,
+     "min_trap_rate_worst": 0.764
+    },
+    "depol:0.04": {
+     "jobs": 40,
+     "unjust_slash": 0.0,
+     "min_trap_rate_mean": 0.6237,
+     "min_trap_rate_worst": 0.573
+    },
+    "depol:0.06": {
+     "jobs": 40,
+     "unjust_slash": 0.0,
+     "min_trap_rate_mean": 0.4933,
+     "min_trap_rate_worst": 0.427
+    },
+    "depol:0.08": {
+     "jobs": 40,
+     "unjust_slash": 0.0,
+     "min_trap_rate_mean": 0.3864,
+     "min_trap_rate_worst": 0.335
+    },
+    "depol:0.1": {
+     "jobs": 40,
+     "unjust_slash": 0.4,
+     "min_trap_rate_mean": 0.3025,
+     "min_trap_rate_worst": 0.249
+    },
+    "fake_torino": {
+     "jobs": 10,
+     "unjust_slash": 0.0,
+     "min_trap_rate_mean": 0.7773,
+     "min_trap_rate_worst": 0.699
+    }
+   },
+   "cheaters": {
+    "lazy": {
+     "accepted_fraud": 0.0,
+     "compute_saved": 1.0
+    },
+    "adaptive-structural": {
+     "accepted_fraud": 1.0,
+     "compute_saved": 0.625,
+     "trap_precision": 1.0,
+     "trap_recall": 1.0
+    },
+    "adaptive-simulate": {
+     "accepted_fraud": 1.0,
+     "compute_saved": 0.6156,
+     "trap_precision": 0.9812,
+     "trap_recall": 1.0
+    }
+   },
+   "reference_noise": "depol:0.005"
+  },
+  "qaoa": {
+   "jobs": 40,
+   "seconds": 1111.5,
+   "honest": {
+    "depol:0.005": {
+     "jobs": 40,
+     "unjust_slash": 0.0,
+     "min_trap_rate_mean": 0.9405,
+     "min_trap_rate_worst": 0.924,
+     "signal_mean": 0.9409,
+     "useful_when_paid": 0.99,
+     "useful_circuits_counted": 200
+    },
+    "ideal": {
+     "jobs": 40,
+     "unjust_slash": 0.0,
+     "min_trap_rate_mean": 1.0,
+     "min_trap_rate_worst": 1.0,
+     "signal_mean": 1.0135,
+     "useful_when_paid": 1.0,
+     "useful_circuits_counted": 200
+    },
+    "depol:0.01": {
+     "jobs": 40,
+     "unjust_slash": 0.0,
+     "min_trap_rate_mean": 0.8874,
+     "min_trap_rate_worst": 0.859,
+     "signal_mean": 0.8886,
+     "useful_when_paid": 0.985,
+     "useful_circuits_counted": 200
+    },
+    "depol:0.02": {
+     "jobs": 40,
+     "unjust_slash": 0.0,
+     "min_trap_rate_mean": 0.7903,
+     "min_trap_rate_worst": 0.755,
+     "signal_mean": 0.7954,
+     "useful_when_paid": 0.985,
+     "useful_circuits_counted": 200
+    },
+    "depol:0.04": {
+     "jobs": 40,
+     "unjust_slash": 0.0,
+     "min_trap_rate_mean": 0.6179,
+     "min_trap_rate_worst": 0.558,
+     "signal_mean": 0.6206,
+     "useful_when_paid": 0.945,
+     "useful_circuits_counted": 200
+    },
+    "depol:0.06": {
+     "jobs": 40,
+     "unjust_slash": 0.0,
+     "min_trap_rate_mean": 0.4868,
+     "min_trap_rate_worst": 0.412,
+     "signal_mean": 0.4819,
+     "useful_when_paid": 0.435,
+     "useful_circuits_counted": 200
+    },
+    "depol:0.08": {
+     "jobs": 40,
+     "unjust_slash": 0.025,
+     "min_trap_rate_mean": 0.3807,
+     "min_trap_rate_worst": 0.299,
+     "signal_mean": 0.3757,
+     "useful_when_paid": 0.0615,
+     "useful_circuits_counted": 195
+    },
+    "depol:0.1": {
+     "jobs": 40,
+     "unjust_slash": 0.45,
+     "min_trap_rate_mean": 0.2979,
+     "min_trap_rate_worst": 0.235,
+     "signal_mean": 0.2924,
+     "useful_when_paid": 0.0273,
+     "useful_circuits_counted": 110
+    },
+    "fake_torino": {
+     "jobs": 10,
+     "unjust_slash": 0.0,
+     "min_trap_rate_mean": 0.7535,
+     "min_trap_rate_worst": 0.668,
+     "signal_mean": 0.8203,
+     "useful_when_paid": 1.0,
+     "useful_circuits_counted": 50
+    }
+   },
+   "cheaters": {
+    "lazy": {
+     "accepted_fraud": 0.0,
+     "compute_saved": 1.0
+    },
+    "adaptive-structural": {
+     "accepted_fraud": 1.0,
+     "compute_saved": 0.625,
+     "trap_precision": 1.0,
+     "trap_recall": 1.0
+    },
+    "adaptive-simulate": {
+     "accepted_fraud": 1.0,
+     "compute_saved": 0.625,
+     "trap_precision": 1.0,
+     "trap_recall": 1.0
+    }
+   },
+   "reference_noise": "depol:0.005"
+  }
+ }
+}

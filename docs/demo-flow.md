@@ -80,3 +80,14 @@
 - **D3. Pièges :** combien par job, quelle taille (12 qubits ?), quel seuil (30 % ?), et comment on les déguise (compilation aléatoire).
 - **D4. Découpage Dev A / Dev B** et propriété des fichiers (`team-rules.md` §1-2).
 - **D5. Ordre de coupe** (proposition) : contrat EVM (b) → vrai job IBM → re-simulation des petits circuits → page juge → (jamais coupés : les 6 exigences, Lazy Q pris, retrait, reçu).
+
+## Démo v2 (après le concours, audit du 5 déc., point 4)
+Commencer par la preuve la plus difficile à feindre, finir par l'hypothèse de confiance.
+
+| Temps | Écran | Action | Ce que ça montre |
+|---|---|---|---|
+| 0:00-0:30 | Reçu du batch 1 | « Verify against QoreChain » : VALID ; « Test with an altered state root » : NOT VALID | Ce que QoreChain apporte, vérifié par le navigateur du juré |
+| 0:30-0:50 | PROOF.md / explorateur | Le lot forgé par l'opérateur, prouvé frauduleux par la watchtower, rejeté par la chaîne | Fraude imposée par la chaîne |
+| 0:50-1:40 | Job Lazy Q, Re-check | Les pièges décident : Lazy Q 0 / 0 / 1 sur 1 000, sanction ; le navigateur refait le comptage | Pourquoi le labo paie ou non |
+| 1:40-2:20 | `CoherenceEscrow` | Qui tient le séquestre : sur la version jugée, la watchtower ; avec le contrat, personne : une révélation falsifiée est refusée, la watchtower absente n'empêche pas le règlement | Où commence la confiance, et comment on l'enlève |
+| 2:20-3:00 | `docs/experiments` | Ce que les pièges attrapent (le bruit) et ce qu'ils n'attrapent pas encore (un fournisseur qui examine les circuits), chiffres mesurés | Honnêteté sur la limite, prochaine étape |
