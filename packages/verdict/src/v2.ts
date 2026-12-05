@@ -16,7 +16,7 @@
 import { keccak_256 } from "@noble/hashes/sha3.js";
 import { bytesToHex, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import type { Counts, TrapSecret } from "@coherence/types";
-import { countsProblem } from "./index";
+import { countsProblem } from "@coherence/verdict";
 
 export const PROTOCOL_V2 = "coherence/v2";
 const LEAF = 0x00;

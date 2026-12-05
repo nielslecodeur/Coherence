@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Counts, TrapSecret } from "@coherence/types";
-import { circuitRoot, outerProofV2, resultRootV2, rootFromProof, scoreTraps, sumLeaf, sumNode, sumProof, trapCommitmentV2, trapEvidenceV2 } from "../src/index";
+import { scoreTraps } from "../src/index";
+import { circuitRoot, outerProofV2, resultRootV2, rootFromProof, sumLeaf, sumNode, sumProof, trapCommitmentV2, trapEvidenceV2 } from "../src/v2";
 import { keccak_256 } from "@noble/hashes/sha3.js";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 

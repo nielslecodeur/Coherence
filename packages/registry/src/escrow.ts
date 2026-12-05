@@ -1,7 +1,7 @@
 // CoherenceEscrow (EVM, QoreChain): ABI, bytecode and the reveal the contract checks. The contract
 // redoes the commitment, Merkle-sum and trap checks itself (coherence/v2, packages/verdict/src/v2.ts).
 import type { Counts, TrapSecret } from "@coherence/types";
-import { trapEvidenceV2 } from "@coherence/verdict";
+import { trapEvidenceV2 } from "@coherence/verdict/v2";
 import artifact from "./escrow-artifact.json" with { type: "json" };
 
 export const ESCROW_ABI = artifact.abi;

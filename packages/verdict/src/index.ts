@@ -211,4 +211,3 @@ export function verdictMessage(verdict: Record<string, unknown>): Uint8Array {
   const { signature: _s, ...rest } = verdict;
   return utf8ToBytes(`${PROTOCOL}/verdict|${canonicalJson(rest)}`);
 }
-export * from "./v2";
